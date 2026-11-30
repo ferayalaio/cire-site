@@ -8,6 +8,7 @@
  * ciruela); el cliente elige uno de esos y no un color libre.
  */
 import { Section } from '../components/Section'
+import { useMarco } from './contexto'
 import { AgendarCTA, WhatsAppCTA } from '../components/WhatsAppCTA'
 import type { WhatsAppClickContext } from '../lib/analytics'
 import { Foto } from './Foto'
@@ -23,7 +24,17 @@ const TONO: Record<Fondo, { tone: 'default' | 'alt' | 'dark'; className: string 
   ciruela: { tone: 'dark', className: '' },
 }
 
+/* Dentro de una página interna, el fondo de color es una banda redondeada. */
+const BANDA_INTERNA: Record<Fondo, string> = {
+  hueso: '',
+  blanco: 'rounded-3xl bg-white px-6 py-12 ring-1 ring-black/[0.06] sm:px-12 sm:py-16',
+  rosa: 'rounded-3xl bg-rosa-satin px-6 py-12 sm:px-12 sm:py-16',
+  ciruela: 'rounded-3xl bg-ciruela px-6 py-12 text-hueso sm:px-12 sm:py-16',
+}
+
 function Fondo({ fondo, children }: { fondo: Fondo; children: React.ReactNode }) {
+  const marco = useMarco()
+  if (marco === 'interna') return <section className={`mt-20 sm:mt-28 ${BANDA_INTERNA[fondo] ?? ''}`}>{children}</section>
   const t = TONO[fondo] ?? TONO.hueso
   return (
     <Section tone={t.tone} className={t.className}>
@@ -152,14 +163,25 @@ export const DEFECTO_IMAGEN: PropsImagen = {
   formato: '16:9',
 }
 
+/** En el inicio cada bloque trae su contenedor; en una página interna ya lo pone PageShell. */
+function Contenedor({ ancho = 'max-w-6xl', relleno, children }: { ancho?: string; relleno: string; children: React.ReactNode }) {
+  const marco = useMarco()
+  if (marco === 'interna') return <section className="mt-20 sm:mt-28">{children}</section>
+  return (
+    <section className={relleno}>
+      <div className={`mx-auto px-6 sm:px-10 ${ancho}`}>{children}</div>
+    </section>
+  )
+}
+
 export function BloqueImagen({ imagen, alt, pie, formato }: PropsImagen) {
   return (
-    <section className="py-10 sm:py-14">
-      <figure className="mx-auto max-w-6xl px-6 sm:px-10">
+    <Contenedor relleno="py-10 sm:py-14">
+      <figure>
         <Foto src={imagen} alt={alt} proporcion={formato} sizes="(min-width: 1152px) 72rem, 100vw" className="rounded-media" />
         {pie && <figcaption className="mt-3 text-[14px] text-neutral-600">{pie}</figcaption>}
       </figure>
-    </section>
+    </Contenedor>
   )
 }
 
@@ -186,8 +208,8 @@ function idYoutube(url: string): string | null {
 export function BloqueVideo({ titulo, video, poster }: PropsVideo) {
   const yt = video ? idYoutube(video) : null
   return (
-    <section className="py-14 sm:py-20">
-      <div className="mx-auto max-w-5xl px-6 sm:px-10">
+    <Contenedor ancho="max-w-5xl" relleno="py-14 sm:py-20">
+      <div>
         {titulo && <H2 className="mb-8">{titulo}</H2>}
         <div className="overflow-hidden rounded-media bg-ink/5" style={{ aspectRatio: '16 / 9' }}>
           {yt ? (
@@ -206,7 +228,7 @@ export function BloqueVideo({ titulo, video, poster }: PropsVideo) {
           )}
         </div>
       </div>
-    </section>
+    </Contenedor>
   )
 }
 
@@ -228,14 +250,14 @@ export const DEFECTO_LLAMADA: PropsLlamada = {
 
 export function BloqueLlamada({ titulo, texto, tipoBoton, boton }: PropsLlamada) {
   return (
-    <section className="py-14 sm:py-20">
-      <div className="mx-auto max-w-6xl px-6 sm:px-10">
+    <Contenedor relleno="py-14 sm:py-20">
+      <div>
         <div className="rounded-media bg-rosa-promo px-6 py-12 text-center sm:px-12 sm:py-16">
           <H2 className="mx-auto max-w-[22ch]">{titulo}</H2>
           <p className="mx-auto mt-4 max-w-[52ch] text-[17px] leading-relaxed text-ink/80">{texto}</p>
           <Boton tipo={tipoBoton} texto={boton} sku="bloque-llamada" />
         </div>
       </div>
-    </section>
+    </Contenedor>
   )
 }

@@ -125,7 +125,7 @@ export function PageShell({ title, intro, introExtra, breadcrumbs, media, childr
  * pasa un título natural que ya la contiene ("Depilación láser de cuerpo
  * completo"), sin etiqueta encima.
  */
-export function PageHeading({ className = '', children }: { className?: string; children: string }) {
+export function PageHeading({ className = '', children }: { className?: string; children: ReactNode }) {
   return (
     <h1 className={`heading-1 text-[2.5rem] leading-[1.04] text-ink sm:text-[3.25rem] lg:text-[3.75rem] ${className}`}>
       {children}
@@ -135,7 +135,7 @@ export function PageHeading({ className = '', children }: { className?: string; 
 
 // h2 de sección, usado por todas las páginas internas: el tamaño y la
 // animación de entrada viven acá una sola vez en vez de repetirse por página.
-export function SectionHeading({ children, className = '' }: { children: string; className?: string }) {
+export function SectionHeading({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <h2 className={`text-[2.125rem] leading-[1.05] text-ink text-balance sm:text-[3rem] ${className}`}>{children}</h2>
 }
 

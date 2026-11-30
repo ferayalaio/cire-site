@@ -11,7 +11,10 @@
 import type { ComponentConfig, Config, Field } from '@puckeditor/core'
 import { Footer } from '../../components/Footer'
 import { Nav } from '../../components/Nav'
+import { MarcoPagina } from '../../bloques/MarcoPagina'
+import { paginaEditable } from '../../bloques/paginas'
 import { BLOQUES, type TipoBloque } from '../../bloques/registro'
+import { LISTAS_RESENAS } from '../../bloques/internas'
 import { CampoMedio } from './CampoMedio'
 
 const texto = (label: string): Field => ({ type: 'text', label, contentEditable: true })
@@ -75,8 +78,31 @@ const D = Object.fromEntries(Object.entries(BLOQUES).map(([k, v]) => [k, v.defec
   [K in TipoBloque]: (typeof BLOQUES)[K]['defecto']
 }
 
+const ancla: Field = {
+  type: 'text',
+  label: 'Ancla del enlace (avanzado)',
+}
+
+/** Configuración del editor para una página: solo ofrece los bloques que tienen sentido ahí. */
+export function crearConfig(ruta: string): Config {
+  const interna = Boolean(paginaEditable(ruta)?.encabezado)
+  return {
+    ...configEditor,
+    categories: {
+      ...configEditor.categories,
+      inicio: { ...configEditor.categories!.inicio, visible: !interna },
+      servicio: { ...configEditor.categories!.servicio, visible: interna },
+    },
+  }
+}
+
 export const configEditor: Config = {
   categories: {
+    servicio: {
+      title: 'Secciones de páginas de servicio',
+      components: ['OpcionesLaser', 'ListaBeneficios', 'GaleriaFotos', 'ResenasInterna', 'PreguntasInterna', 'CierreInterna'],
+      defaultExpanded: false,
+    },
     inicio: {
       title: 'Secciones del inicio',
       components: [
@@ -100,15 +126,23 @@ export const configEditor: Config = {
   },
 
   root: {
+    // Encabezado de las páginas internas (título e intro). El inicio no lleva.
+    fields: {},
+    resolveFields: (_data: unknown, { metadata }: { metadata?: { ruta?: string } }) =>
+      paginaEditable(String(metadata?.ruta ?? '/'))?.encabezado
+        ? { titulo: textoPlano('Título de la página'), intro: parrafoPlano('Introducción') }
+        : {},
     // El marco del sitio alrededor de la página, para que se vea como en línea.
-    render: ({ children }: { children: React.ReactNode }) => (
+    render: ({ children, titulo, intro, puck }: { children: React.ReactNode; titulo?: string; intro?: string; puck?: { metadata?: { ruta?: string } } }) => (
       <div className="relative isolate min-h-screen w-full bg-paper">
         <Nav onOpenMenu={() => {}} />
-        {children}
+        <MarcoPagina ruta={puck?.metadata?.ruta ?? '/'} titulo={titulo} intro={intro}>
+          {children}
+        </MarcoPagina>
         <Footer />
       </div>
     ),
-  },
+  } as Config['root'],
 
   components: {
     HeroInicio: bloque(
@@ -212,6 +246,78 @@ export const configEditor: Config = {
       },
       unica,
     ),
+
+    OpcionesLaser: bloque(
+      'OpcionesLaser',
+      {
+        titulo: texto('Título'),
+        fullBodyTitulo: texto('Título de la tarjeta destacada'),
+        fullBodyTexto: parrafo('Texto de la tarjeta destacada'),
+        fullBodyBoton: texto('Botón de la tarjeta destacada'),
+        zonasTexto: parrafo('Texto de "Por zonas"'),
+        bikiniTexto: parrafo('Texto de "Bikini"'),
+        crackTexto: parrafo('Texto de "Crack Mujer"'),
+      },
+      unica,
+    ),
+    ListaBeneficios: bloque('ListaBeneficios', {
+      titulo: textoPlano('Título'),
+      puntos: {
+        type: 'array',
+        label: 'Puntos',
+        getItemSummary: (item: { titulo?: string }) => item.titulo || 'Punto nuevo',
+        defaultItemProps: { titulo: 'Nuevo punto', texto: '' },
+        arrayFields: { titulo: textoPlano('Título del punto'), texto: parrafoPlano('Texto') },
+      },
+      ancla,
+    }),
+    GaleriaFotos: bloque('GaleriaFotos', {
+      titulo: textoPlano('Título'),
+      intro: parrafoPlano('Introducción'),
+      fotos: {
+        type: 'array',
+        label: 'Fotos',
+        getItemSummary: (item: { alt?: string }, i?: number) => item.alt || `Foto ${(i ?? 0) + 1}`,
+        defaultItemProps: { imagen: '', alt: '' },
+        arrayFields: { imagen: imagen('Foto'), alt },
+      },
+      ancla,
+    }),
+    ResenasInterna: bloque('ResenasInterna', {
+      lista: {
+        type: 'select',
+        label: 'Reseñas de',
+        options: Object.entries(LISTAS_RESENAS).map(([value, v]) => ({ label: v.nombre, value })),
+      },
+      titulo: textoPlano('Título (opcional)'),
+      ancla,
+    }),
+    PreguntasInterna: bloque('PreguntasInterna', {
+      titulo: textoPlano('Título'),
+      intro: parrafoPlano('Introducción'),
+      preguntas: {
+        type: 'array',
+        label: 'Preguntas',
+        getItemSummary: (item: { pregunta?: string }) => item.pregunta || 'Pregunta nueva',
+        defaultItemProps: { pregunta: '', respuesta: '' },
+        arrayFields: { pregunta: textoPlano('Pregunta'), respuesta: parrafoPlano('Respuesta') },
+      },
+      ancla,
+    }),
+    CierreInterna: bloque('CierreInterna', {
+      titulo: textoPlano('Título'),
+      texto: parrafoPlano('Texto'),
+      boton: texto('Texto del botón'),
+      accion: {
+        type: 'radio',
+        label: 'El botón',
+        options: [
+          { label: 'Abre WhatsApp', value: 'whatsapp' },
+          { label: 'Lleva a agendar', value: 'agendar' },
+        ],
+      },
+      ancla,
+    }),
 
     Texto: bloque('Texto', {
       titulo: texto('Título'),

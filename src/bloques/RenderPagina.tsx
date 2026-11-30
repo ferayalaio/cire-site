@@ -10,6 +10,7 @@
  */
 import { createElement, Fragment } from 'react'
 import { paginasPublicadas } from '../content/editable'
+import { MarcoPagina } from './MarcoPagina'
 import { paginaPorDefecto } from './paginas'
 import { BLOQUES, esTipoBloque } from './registro'
 import type { DatosPagina } from './tipos'
@@ -28,6 +29,11 @@ export function RenderBloques({ datos }: { datos: DatosPagina }) {
 }
 
 export function RenderPagina({ ruta }: { ruta: string }) {
-  const publicada = paginasPublicadas()[ruta]
-  return <RenderBloques datos={publicada ?? paginaPorDefecto(ruta)} />
+  const datos = paginasPublicadas()[ruta] ?? paginaPorDefecto(ruta)
+  const raiz = (datos.root?.props ?? {}) as { titulo?: string; intro?: string }
+  return (
+    <MarcoPagina ruta={ruta} titulo={raiz.titulo} intro={raiz.intro}>
+      <RenderBloques datos={datos} />
+    </MarcoPagina>
+  )
 }

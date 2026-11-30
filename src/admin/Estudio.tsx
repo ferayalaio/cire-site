@@ -13,7 +13,7 @@ import { paginaPorDefecto, PAGINAS_EDITABLES } from '../bloques/paginas'
 import { BLOQUES, esTipoBloque } from '../bloques/registro'
 import type { DatosPagina } from '../bloques/tipos'
 import { type Usuario } from './api'
-import { configEditor, diccionario, viewports } from './editor/config'
+import { crearConfig, diccionario, viewports } from './editor/config'
 import { EditorPromo } from './EditorPromo'
 import { EditorSeccion } from './EditorSeccion'
 import { Historial } from './Historial'
@@ -24,9 +24,9 @@ import { useBorrador, type Borrador } from './useBorrador'
 type Panel = null | 'precios' | 'medios' | 'historial'
 
 /** Completa con los valores por defecto los campos que falten (bloques guardados antes de que existiera un campo). */
-function completar(datos: DatosPagina): Data {
+function completar(datos: DatosPagina, ruta: string): Data {
   return {
-    root: datos.root ?? { props: {} },
+    root: { props: { ...(paginaPorDefecto(ruta).root?.props ?? {}), ...(datos.root?.props ?? {}) } },
     content: datos.content
       .filter((b) => esTipoBloque(b.type))
       .map((b) => ({ type: b.type, props: { ...structuredClone(BLOQUES[b.type as keyof typeof BLOQUES].defecto), ...b.props } })),
@@ -42,8 +42,9 @@ export function Estudio({ usuario, alSalir }: { usuario: Usuario; alSalir: () =>
   // Solo cambia al cargar, recuperar una versión o cambiar de página: Puck
   // toma `data` como valor inicial y desde ahí lleva su propio estado.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const datosIniciales = useMemo(() => completar(paginas[ruta] ?? paginaPorDefecto(ruta)), [ruta, b.revision])
+  const datosIniciales = useMemo(() => completar(paginas[ruta] ?? paginaPorDefecto(ruta), ruta), [ruta, b.revision])
 
+  const config = useMemo(() => crearConfig(ruta), [ruta])
   const { cambiar } = b
   const alCambiar = useCallback(
     (data: Data) => {
@@ -74,7 +75,8 @@ export function Estudio({ usuario, alSalir }: { usuario: Usuario; alSalir: () =>
       <MemoryRouter initialEntries={[ruta]}>
         <Puck
           key={`${ruta}-${b.revision}`}
-          config={configEditor}
+          config={config}
+          metadata={{ ruta }}
           data={datosIniciales}
           onChange={alCambiar}
           dictionary={diccionario}
