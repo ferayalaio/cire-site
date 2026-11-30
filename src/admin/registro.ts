@@ -37,7 +37,7 @@ import {
   TESTIMONIOS_OTROS_SERVICIOS,
 } from '../data/testimonios'
 
-export type TipoCampo = 'texto' | 'parrafo' | 'precio' | 'numero' | 'si-no' | 'lista' | 'lista-numeros' | 'fecha' | 'tabla'
+export type TipoCampo = 'texto' | 'parrafo' | 'precio' | 'numero' | 'si-no' | 'lista' | 'lista-numeros' | 'fecha' | 'tabla' | 'imagen'
 
 export interface Columna {
   clave: string
@@ -262,13 +262,19 @@ export const SECCIONES_DATOS: Seccion[] = [
     tipo: 'lista',
     clave: 'sucursales',
     titulo: 'Sucursales',
-    descripcion: 'Dirección, teléfono y zona de cada sucursal. La foto se cambia en el editor, pestaña "Fotos y videos".',
+    descripcion: 'Foto, dirección, teléfono y zona de cada sucursal.',
     paginas: [
       { ruta: '/#ubicaciones', nombre: 'Inicio' },
       { ruta: '/ubicaciones/polanco', nombre: 'Página de sucursal' },
     ],
     campos: [
       { clave: 'nombre', etiqueta: 'Nombre', tipo: 'texto' },
+      {
+        clave: 'foto',
+        etiqueta: 'Foto de la sucursal',
+        tipo: 'imagen',
+        ayuda: 'Se ve en la página de la sucursal. La del inicio se cambia en el editor, pestaña "Fotos y videos".',
+      },
       { clave: 'direccion', etiqueta: 'Dirección', tipo: 'parrafo' },
       { clave: 'referencias', etiqueta: 'Cómo llegar / referencias', tipo: 'parrafo' },
       { clave: 'telefono', etiqueta: 'Teléfono', tipo: 'texto', ayuda: 'Con lada: +52 55 1234 5678' },

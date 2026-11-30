@@ -4,6 +4,7 @@
  * "Pendiente" en lugar de pedir que deje el campo en blanco o ponga 0.
  */
 import { useId, type ReactNode } from 'react'
+import { CampoMedio } from './editor/CampoMedio'
 import type { Campo } from './registro'
 
 const caja =
@@ -128,6 +129,15 @@ export function CampoEditable({
 
     case 'tabla':
       return <CampoTabla campo={campo} valor={valor} alCambiar={alCambiar} />
+
+    case 'imagen':
+      return (
+        <Envoltura etiqueta={etiqueta} ayuda={ayuda} id={id}>
+          <div className="max-w-sm">
+            <CampoMedio valor={(valor as string) ?? ''} alCambiar={alCambiar} />
+          </div>
+        </Envoltura>
+      )
 
     case 'lista':
     case 'lista-numeros': {
