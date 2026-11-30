@@ -15,6 +15,7 @@ import { MarcoPagina } from '../../bloques/MarcoPagina'
 import { paginaEditable } from '../../bloques/paginas'
 import { BLOQUES, type TipoBloque } from '../../bloques/registro'
 import { LISTAS_RESENAS } from '../../bloques/internas'
+import { CATALOGOS } from '../../bloques/servicios'
 import { CampoMedio } from './CampoMedio'
 
 const texto = (label: string): Field => ({ type: 'text', label, contentEditable: true })
@@ -92,6 +93,7 @@ export function crearConfig(ruta: string): Config {
       ...configEditor.categories,
       inicio: { ...configEditor.categories!.inicio, visible: !interna },
       servicio: { ...configEditor.categories!.servicio, visible: interna },
+      precios: { ...configEditor.categories!.precios, visible: interna },
     },
   }
 }
@@ -100,7 +102,31 @@ export const configEditor: Config = {
   categories: {
     servicio: {
       title: 'Secciones de páginas de servicio',
-      components: ['OpcionesLaser', 'ListaBeneficios', 'GaleriaFotos', 'ResenasInterna', 'PreguntasInterna', 'CierreInterna'],
+      components: [
+        'ListaBeneficios',
+        'LineaTiempo',
+        'TextoVideo',
+        'GaleriaFotos',
+        'ResenasInterna',
+        'PreguntasInterna',
+        'CierreInterna',
+      ],
+      defaultExpanded: false,
+    },
+    precios: {
+      title: 'Secciones con precios',
+      components: [
+        'OpcionesLaser',
+        'PreciosZonas',
+        'CombosZonas',
+        'NivelesBikini',
+        'PrecioFullBody',
+        'PreciosCera',
+        'HeroHifu',
+        'PreciosHifu',
+        'ListaServicios',
+        'Catalogo',
+      ],
       defaultExpanded: false,
     },
     inicio: {
@@ -129,7 +155,7 @@ export const configEditor: Config = {
     // Encabezado de las páginas internas (título e intro). El inicio no lleva.
     fields: {},
     resolveFields: (_data: unknown, { metadata }: { metadata?: { ruta?: string } }) =>
-      paginaEditable(String(metadata?.ruta ?? '/'))?.encabezado
+      paginaEditable(String(metadata?.ruta ?? '/'))?.encabezado && !paginaEditable(String(metadata?.ruta ?? '/'))?.encabezado?.propio
         ? { titulo: textoPlano('Título de la página'), intro: parrafoPlano('Introducción') }
         : {},
     // El marco del sitio alrededor de la página, para que se vea como en línea.
@@ -261,7 +287,8 @@ export const configEditor: Config = {
       unica,
     ),
     ListaBeneficios: bloque('ListaBeneficios', {
-      titulo: textoPlano('Título'),
+      titulo: texto('Título'),
+      intro: parrafo('Introducción (opcional)'),
       puntos: {
         type: 'array',
         label: 'Puntos',
@@ -269,8 +296,107 @@ export const configEditor: Config = {
         defaultItemProps: { titulo: 'Nuevo punto', texto: '' },
         arrayFields: { titulo: textoPlano('Título del punto'), texto: parrafoPlano('Texto') },
       },
+      etiquetas: {
+        type: 'select',
+        label: 'Formato de los puntos',
+        options: [
+          { label: 'Título angosto a la izquierda', value: 'chica' },
+          { label: 'Título mediano a la izquierda', value: 'media' },
+          { label: 'Título ancho a la izquierda', value: 'grande' },
+          { label: 'Título arriba del texto', value: 'apilado' },
+        ],
+      },
+      imagen: imagen('Foto a la izquierda (opcional)'),
+      alt,
+      video: video('Video bajo el título (opcional)'),
+      poster: imagen('Portada del video (opcional)'),
+      pieVideo: textoPlano('Pie del video (opcional)'),
       ancla,
     }),
+    LineaTiempo: bloque('LineaTiempo', {
+      titulo: texto('Título'),
+      etapas: {
+        type: 'array',
+        label: 'Etapas',
+        getItemSummary: (item: { etiqueta?: string }) => item.etiqueta || 'Etapa nueva',
+        defaultItemProps: { etiqueta: 'Nueva etapa', texto: '' },
+        arrayFields: { etiqueta: textoPlano('Cuándo'), texto: parrafoPlano('Qué pasa') },
+      },
+    }),
+    TextoVideo: bloque('TextoVideo', {
+      titulo: texto('Título'),
+      texto: parrafo('Texto'),
+      video: video('Video'),
+      poster: imagen('Portada del video (opcional)'),
+    }),
+    NivelesBikini: bloque('NivelesBikini', {}, unica),
+    Catalogo: bloque('Catalogo', {
+      titulo: textoPlano('Título de la tarjeta'),
+      catalogo: {
+        type: 'select',
+        label: 'Paquetes de',
+        options: Object.entries(CATALOGOS).map(([value, v]) => ({ label: v.nombre, value })),
+      },
+      boton: textoPlano('Texto del botón'),
+    }),
+    PreciosZonas: bloque(
+      'PreciosZonas',
+      {
+        titulo: texto('Título de la lista'),
+        fullBodyTitulo: texto('Título de la tarjeta de Full Body'),
+        fullBodyTexto: parrafo('Texto de la tarjeta de Full Body'),
+        fullBodyEnlace: texto('Enlace de la tarjeta de Full Body'),
+        bikiniTexto: parrafo('Texto de la tarjeta de bikini'),
+      },
+      unica,
+    ),
+    CombosZonas: bloque('CombosZonas', { titulo: texto('Título'), texto: parrafo('Texto') }, unica),
+    PrecioFullBody: bloque(
+      'PrecioFullBody',
+      {
+        titulo: texto('Título de la tarjeta de precio'),
+        boton: texto('Texto del botón'),
+        tituloIncluye: texto('Título de "qué incluye"'),
+        subtituloIncluye: texto('Subtítulo de "qué incluye"'),
+      },
+      unica,
+    ),
+    PreciosCera: bloque(
+      'PreciosCera',
+      {
+        titulo: texto('Título de la tarjeta'),
+        subtitulo: texto('Subtítulo de la tarjeta'),
+        nota: parrafo('Nota'),
+        boton: texto('Texto del botón'),
+        tituloLista: texto('Título de la lista de zonas'),
+      },
+      unica,
+    ),
+    ListaServicios: bloque('ListaServicios', { titulo: texto('Título'), texto: parrafo('Texto') }, unica),
+    HeroHifu: bloque(
+      'HeroHifu',
+      {
+        titulo: texto('Título'),
+        subtitulo: parrafo('Frase destacada'),
+        texto: parrafo('Texto'),
+        boton: texto('Texto del botón'),
+        enlace: texto('Texto del enlace a precios'),
+        video: video('Video vertical'),
+        poster: imagen('Portada del video'),
+      },
+      unica,
+    ),
+    PreciosHifu: bloque(
+      'PreciosHifu',
+      {
+        titulo: texto('Título'),
+        texto: parrafo('Introducción'),
+        boton: texto('Botón del paquete destacado'),
+        tituloLista: texto('Título de la lista'),
+        subtituloLista: texto('Subtítulo de la lista'),
+      },
+      unica,
+    ),
     GaleriaFotos: bloque('GaleriaFotos', {
       titulo: textoPlano('Título'),
       intro: parrafoPlano('Introducción'),
@@ -302,6 +428,10 @@ export const configEditor: Config = {
         defaultItemProps: { pregunta: '', respuesta: '' },
         arrayFields: { pregunta: textoPlano('Pregunta'), respuesta: parrafoPlano('Respuesta') },
       },
+      imagen: imagen('Foto a la izquierda (opcional)'),
+      alt,
+      video: video('Video a la derecha (opcional)'),
+      poster: imagen('Portada del video (opcional)'),
       ancla,
     }),
     CierreInterna: bloque('CierreInterna', {
@@ -316,6 +446,10 @@ export const configEditor: Config = {
           { label: 'Lleva a agendar', value: 'agendar' },
         ],
       },
+      video: video('Video a la derecha (opcional)'),
+      poster: imagen('Portada del video (opcional)'),
+      videoEtiqueta: textoPlano('Etiqueta sobre el video (opcional)'),
+      videoTitulo: textoPlano('Frase sobre el video (opcional)'),
       ancla,
     }),
 

@@ -20,6 +20,18 @@ export function MarcoPagina({ ruta, titulo, intro, children }: Props) {
   const encabezado = paginaEditable(ruta)?.encabezado
   if (!encabezado) return <ContextoMarco.Provider value="inicio">{children}</ContextoMarco.Provider>
 
+  // Página con portada propia (HIFU): mismo contenedor que PageShell, sin su encabezado.
+  if (encabezado.propio) {
+    return (
+      <ContextoMarco.Provider value="interna">
+        <main className="mx-auto max-w-6xl px-6 pt-[calc(6.5rem+var(--anuncio-h,0px))] sm:px-10 sm:pt-[calc(8.5rem+var(--anuncio-h,0px))]">
+          {children}
+          <div className="h-20 sm:h-28" aria-hidden="true" />
+        </main>
+      </ContextoMarco.Provider>
+    )
+  }
+
   return (
     <ContextoMarco.Provider value="interna">
       <PageShell

@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom'
 import { Faq } from '../components/Faq'
 import { SectionHeading } from '../components/PageShell'
 import { TestimoniosSection } from '../components/Testimonios'
+import { VideoAccent } from '../components/VideoAccent'
 import { WhatsAppCTA, WhatsAppSection } from '../components/WhatsAppCTA'
 import { CLAIMS } from '../data/marca'
 import { CRACK_MUJER, FULL_BODY, MSI, NIVELES_BIKINI, ZONAS, formatPrecio } from '../data/precios'
@@ -176,35 +177,139 @@ export function OpcionesLaser(p: PropsOpcionesLaser) {
 
 export interface PropsBeneficios extends PropsEditor {
   ancla: string
-  titulo: string
+  titulo: TextoEditable
+  intro: TextoEditable
   puntos: { titulo: string; texto: string }[]
+  /** Ancho de la columna de títulos de cada punto. 'apilado' = título arriba del texto. */
+  etiquetas: 'chica' | 'media' | 'grande' | 'apilado'
+  /** Con foto: la foto a la izquierda y título + puntos a la derecha. */
+  imagen: string
+  alt: string
+  /** Con video: el video debajo del título, en la columna izquierda. */
+  video: string
+  poster: string
+  pieVideo: string
 }
 
 // La comodidad va primero a propósito: es la objeción #1 antes de precio o tecnología.
 export const DEFECTO_BENEFICIOS: PropsBeneficios = {
   ancla: 'beneficios',
   titulo: 'El protocolo',
+  intro: '',
   puntos: [
     { titulo: 'Sesión cómoda', texto: CLAIMS.comodidad },
     { titulo: 'Protocolo propio', texto: CLAIMS.protocolo },
     { titulo: 'Tecnología de punta', texto: CLAIMS.tecnologia },
     { titulo: 'Experiencia real', texto: CLAIMS.experiencia },
   ],
+  etiquetas: 'media',
+  imagen: '',
+  alt: '',
+  video: '',
+  poster: '',
+  pieVideo: '',
 }
 
-export function ListaBeneficios({ ancla, titulo, puntos }: PropsBeneficios) {
+const COLUMNA_ETIQUETA = {
+  chica: 'sm:grid-cols-[10rem_1fr] sm:gap-6',
+  media: 'sm:grid-cols-[11rem_1fr] sm:gap-6',
+  grande: 'sm:grid-cols-[12rem_1fr] sm:gap-6',
+  apilado: '',
+} as const
+
+function Puntos({ puntos, etiquetas, className = '' }: Pick<PropsBeneficios, 'puntos' | 'etiquetas'> & { className?: string }) {
   return (
-    <section id={ancla || undefined} className="mt-20 grid gap-10 sm:mt-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+    <dl className={`divide-y divide-black/[0.08] border-y border-black/[0.08] ${className}`}>
+      {(puntos ?? []).map(({ titulo, texto }, i) => (
+        <div key={i} className={`grid gap-1 py-5 ${COLUMNA_ETIQUETA[etiquetas] ?? COLUMNA_ETIQUETA.media}`}>
+          <dt className="text-[15px] font-semibold text-morado-700">{titulo}</dt>
+          <dd className="text-[17px] leading-snug text-ink">{texto}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function ListaBeneficios({ ancla, titulo, intro, puntos, etiquetas, imagen, alt, video, poster, pieVideo }: PropsBeneficios) {
+  const id = ancla || undefined
+  const anclaClase = ancla ? 'scroll-anchor ' : ''
+
+  if (imagen) {
+    return (
+      <section id={id} className={`${anclaClase}mt-20 grid gap-10 sm:mt-28 md:grid-cols-[0.8fr_1.2fr] md:items-center lg:gap-16`}>
+        <img
+          src={urlFoto(imagen)}
+          alt={alt}
+          loading="lazy"
+          width={480}
+          height={640}
+          className="aspect-[4/3] w-full rounded-2xl object-cover object-[50%_62%] md:aspect-[3/4] md:max-w-sm"
+        />
+        <div>
+          <SectionHeading>{titulo}</SectionHeading>
+          {intro && <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-neutral-700">{intro}</p>}
+          <Puntos puntos={puntos} etiquetas={etiquetas} className="mt-8" />
+        </div>
+      </section>
+    )
+  }
+
+  const encabezado =
+    intro || video ? (
+      <div>
+        <SectionHeading>{titulo}</SectionHeading>
+        {intro && <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-neutral-700">{intro}</p>}
+        {video && (
+          <figure className="mt-8 max-w-sm">
+            <VideoAccent src={video} poster={poster || undefined} className="aspect-[3/4] w-full" />
+            {pieVideo && <figcaption className="mt-3 text-[15px] text-neutral-600">{pieVideo}</figcaption>}
+          </figure>
+        )}
+      </div>
+    ) : (
       <SectionHeading>{titulo}</SectionHeading>
-      <dl className="divide-y divide-black/[0.08] border-y border-black/[0.08]">
-        {(puntos ?? []).map(({ titulo: t, texto }, i) => (
-          <div key={i} className="grid gap-1 py-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
-            <dt className="text-[15px] font-semibold text-morado-700">{t}</dt>
-            <dd className="text-[17px] leading-snug text-ink">{texto}</dd>
-          </div>
-        ))}
-      </dl>
+    )
+
+  return (
+    <section id={id} className={`${anclaClase}mt-20 grid gap-10 sm:mt-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16`}>
+      {encabezado}
+      <Puntos puntos={puntos} etiquetas={etiquetas} className={video ? 'lg:self-start' : ''} />
     </section>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Línea de tiempo (qué esperar con el tiempo)                                */
+/* -------------------------------------------------------------------------- */
+
+export interface PropsLineaTiempo extends PropsEditor {
+  titulo: TextoEditable
+  etapas: { etiqueta: string; texto: string }[]
+}
+
+export const DEFECTO_LINEA_TIEMPO: PropsLineaTiempo = {
+  titulo: 'Qué esperar con el tiempo',
+  etapas: [
+    { etiqueta: 'Sesión', texto: 'Sensación de firmeza inmediata.' },
+    { etiqueta: '4 semanas', texto: 'El colágeno empieza a activarse.' },
+    { etiqueta: '8–12 semanas', texto: 'Resultado visible: piel más firme y definida.' },
+  ],
+}
+
+/* Va pegada a la sección anterior (mt-14), como continuación de "Cómo funciona". */
+export function LineaTiempo({ titulo, etapas }: PropsLineaTiempo) {
+  return (
+    <div className="mt-14">
+      <h3 className="text-2xl text-ink">{titulo}</h3>
+      <ol className="mt-6 grid gap-6 sm:grid-cols-3 sm:gap-8">
+        {(etapas ?? []).map((etapa, i) => (
+          <li key={i} className="border-t border-black/[0.08] pt-4">
+            <p className="text-[15px] font-semibold text-morado-700 tabular-nums">{etapa.etiqueta}</p>
+            <p className="mt-1.5 text-[17px] leading-snug text-ink">{etapa.texto}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
@@ -284,7 +389,7 @@ export const DEFECTO_RESENAS_INTERNA: PropsResenasInterna = { ancla: 'resenas', 
 export function ResenasInterna({ ancla, lista, titulo }: PropsResenasInterna) {
   const testimonios = LISTAS_RESENAS[lista]?.lista ?? []
   return (
-    <section id={ancla || undefined} className="mt-20 sm:mt-28">
+    <section id={ancla || undefined} className={`${ancla ? 'scroll-anchor ' : ''}mt-20 sm:mt-28`}>
       <TestimoniosSection testimonios={[...testimonios]} titulo={titulo || undefined} />
     </section>
   )
@@ -299,6 +404,12 @@ export interface PropsPreguntasInterna extends PropsEditor {
   titulo: string
   intro: string
   preguntas: FaqItem[]
+  /** Foto a la izquierda de las preguntas (opcional). */
+  imagen: string
+  alt: string
+  /** Video a la derecha de las preguntas, solo en computadora (opcional). */
+  video: string
+  poster: string
 }
 
 export const DEFECTO_PREGUNTAS_INTERNA: PropsPreguntasInterna = {
@@ -306,15 +417,46 @@ export const DEFECTO_PREGUNTAS_INTERNA: PropsPreguntasInterna = {
   titulo: 'Preguntas frecuentes',
   intro: 'Lo que más nos preguntan antes de empezar. Si tu duda no está aquí, escríbenos por WhatsApp.',
   preguntas: [],
+  imagen: '',
+  alt: '',
+  video: '',
+  poster: '',
 }
 
-export function PreguntasInterna({ ancla, titulo, intro, preguntas }: PropsPreguntasInterna) {
+export function PreguntasInterna({ ancla, titulo, intro, preguntas, imagen, alt, video, poster }: PropsPreguntasInterna) {
   const items = (preguntas ?? []).filter((p) => p.pregunta && p.respuesta)
   // El FAQPage marca exactamente las preguntas visibles, ni una más.
   useFaqJsonLd(items)
+  const id = ancla || undefined
+  const anclaClase = ancla ? 'scroll-anchor ' : ''
+  const faq = <Faq items={items} titulo={titulo} intro={intro || undefined} />
+
+  if (imagen) {
+    return (
+      <section id={id} className={`${anclaClase}mt-20 grid gap-10 sm:mt-28 md:grid-cols-[0.8fr_1.2fr] md:items-start lg:gap-16`}>
+        <img
+          src={urlFoto(imagen)}
+          alt={alt}
+          loading="lazy"
+          width={480}
+          height={640}
+          className="aspect-[4/3] w-full rounded-2xl object-cover object-[50%_62%] md:aspect-[3/4] md:max-w-sm"
+        />
+        {faq}
+      </section>
+    )
+  }
+  if (video) {
+    return (
+      <section id={id} className={`${anclaClase}mt-20 grid gap-10 sm:mt-28 lg:grid-cols-[1fr_280px] lg:gap-16`}>
+        {faq}
+        <VideoAccent src={video} poster={poster || undefined} className="hidden aspect-[3/4] w-full lg:mt-24 lg:block" />
+      </section>
+    )
+  }
   return (
-    <section id={ancla || undefined} className="mt-20 sm:mt-28">
-      <Faq items={items} titulo={titulo} intro={intro} />
+    <section id={id} className={`${anclaClase}mt-20 sm:mt-28`}>
+      {faq}
     </section>
   )
 }
@@ -329,10 +471,16 @@ export interface PropsCierreInterna extends PropsEditor {
   texto: string
   boton: TextoEditable
   accion: 'whatsapp' | 'agendar'
-  /** Para medir clics (Meta y GA4): no se editan desde el portal. */
+  /** Video a la derecha (opcional, solo desde tableta). */
+  video: string
+  poster: string
+  videoEtiqueta: string
+  videoTitulo: string
+  /** Para medir clics (Meta y GA4) y armar el mensaje de WhatsApp: no se editan desde el portal. */
   sku: string
   servicio: string
   categoria: string
+  articulo: string
 }
 
 export const DEFECTO_CIERRE_INTERNA: PropsCierreInterna = {
@@ -341,21 +489,34 @@ export const DEFECTO_CIERRE_INTERNA: PropsCierreInterna = {
   texto: 'Cuéntanos qué zona te interesa y te pasamos precios y disponibilidad.',
   boton: 'Escríbenos por WhatsApp',
   accion: 'whatsapp',
+  video: '',
+  poster: '',
+  videoEtiqueta: '',
+  videoTitulo: '',
   sku: 'general',
   servicio: 'información',
   categoria: 'general',
+  articulo: '',
 }
 
-export function CierreInterna({ ancla, titulo, texto, boton, accion, sku, servicio, categoria }: PropsCierreInterna) {
+export function CierreInterna(p: PropsCierreInterna) {
   return (
     <WhatsAppSection
-      id={ancla || undefined}
-      context={{ sku, nombre: servicio, categoria }}
-      titulo={titulo}
-      texto={texto}
-      accion={accion}
+      id={p.ancla || undefined}
+      context={{
+        sku: p.sku,
+        nombre: p.servicio,
+        categoria: p.categoria,
+        ...(p.articulo ? { articulo: p.articulo as WhatsAppClickContext['articulo'] } : {}),
+      }}
+      titulo={p.titulo}
+      texto={p.texto}
+      accion={p.accion}
+      videoSrc={p.video || undefined}
+      videoPoster={p.poster || undefined}
+      videoCaption={p.video && (p.videoEtiqueta || p.videoTitulo) ? { tag: p.videoEtiqueta, title: p.videoTitulo } : undefined}
     >
-      {boton}
+      {p.boton}
     </WhatsAppSection>
   )
 }
