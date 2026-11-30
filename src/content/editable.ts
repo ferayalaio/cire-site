@@ -55,6 +55,20 @@ export function editableObjeto<T extends object>(clave: string, base: T): T {
   return fusionarObjeto(base, contenido[clave])
 }
 
+/**
+ * Páginas armadas con bloques que el cliente publicó, por ruta. Una página
+ * que no está acá se pinta con sus bloques por defecto (src/bloques/paginas.ts).
+ */
+export function paginasPublicadas(): Record<string, import('../bloques/tipos').DatosPagina> {
+  const paginas = contenido.paginas
+  if (!esRegistro(paginas)) return {}
+  const res: Record<string, import('../bloques/tipos').DatosPagina> = {}
+  for (const [ruta, datos] of Object.entries(paginas)) {
+    if (esRegistro(datos) && Array.isArray(datos.content)) res[ruta] = datos as unknown as import('../bloques/tipos').DatosPagina
+  }
+  return res
+}
+
 /** Fecha de la versión publicada que está en este build (o null). */
 export const PUBLICADO_EN: string | null =
   typeof contenido._publicadoEn === 'string' ? contenido._publicadoEn : null

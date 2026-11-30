@@ -1,0 +1,331 @@
+/*
+ * Configuración del editor visual (Puck): qué campos tiene cada bloque, en
+ * qué categoría aparece y qué se puede hacer con él. Los componentes y los
+ * valores por defecto salen de src/bloques/registro.ts, los mismos que pinta
+ * el sitio público.
+ *
+ * `contentEditable: true` = se escribe directo sobre la página. Solo en
+ * textos que se pintan como contenido; los que van en atributos (alt) o en
+ * cálculos van solo en el panel.
+ */
+import type { ComponentConfig, Config, Field } from '@puckeditor/core'
+import { Footer } from '../../components/Footer'
+import { Nav } from '../../components/Nav'
+import { BLOQUES, type TipoBloque } from '../../bloques/registro'
+import { CampoMedio } from './CampoMedio'
+
+const texto = (label: string): Field => ({ type: 'text', label, contentEditable: true })
+const parrafo = (label: string): Field => ({ type: 'textarea', label, contentEditable: true })
+const textoPlano = (label: string): Field => ({ type: 'text', label })
+const parrafoPlano = (label: string): Field => ({ type: 'textarea', label })
+
+const imagen = (label: string, original?: string): Field => ({
+  type: 'custom',
+  label,
+  render: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <CampoMedio valor={value ?? ''} alCambiar={onChange} original={original} />,
+})
+
+const video = (label: string): Field => ({
+  type: 'custom',
+  label,
+  render: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <CampoMedio tipo="video" valor={value ?? ''} alCambiar={onChange} />,
+})
+
+const alt: Field = {
+  type: 'text',
+  label: 'Descripción de la foto (para Google y lectores de pantalla)',
+}
+
+const fondo: Field = {
+  type: 'select',
+  label: 'Fondo',
+  options: [
+    { label: 'Hueso (claro)', value: 'hueso' },
+    { label: 'Blanco', value: 'blanco' },
+    { label: 'Rosa satinado', value: 'rosa' },
+    { label: 'Ciruela (oscuro)', value: 'ciruela' },
+  ],
+}
+
+const tipoBoton: Field = {
+  type: 'radio',
+  label: 'Botón',
+  options: [
+    { label: 'WhatsApp', value: 'whatsapp' },
+    { label: 'Agendar', value: 'agendar' },
+    { label: 'Sin botón', value: 'ninguno' },
+  ],
+}
+
+/** Secciones del diseño original: una por página, no se duplican. */
+const unica = { permissions: { duplicate: false } }
+
+function bloque(tipo: TipoBloque, fields: Record<string, Field>, extra: Partial<ComponentConfig> = {}): ComponentConfig {
+  const def = BLOQUES[tipo]
+  return {
+    label: def.nombre,
+    fields,
+    defaultProps: structuredClone(def.defecto),
+    render: def.render as ComponentConfig['render'],
+    ...extra,
+  }
+}
+
+const D = Object.fromEntries(Object.entries(BLOQUES).map(([k, v]) => [k, v.defecto])) as {
+  [K in TipoBloque]: (typeof BLOQUES)[K]['defecto']
+}
+
+export const configEditor: Config = {
+  categories: {
+    inicio: {
+      title: 'Secciones del inicio',
+      components: [
+        'HeroInicio',
+        'PreciosInicio',
+        'ProtocoloInicio',
+        'SesionInicio',
+        'ResenasInicio',
+        'OtrosInicio',
+        'UbicacionesInicio',
+        'PreguntasFrecuentes',
+        'CierreInicio',
+      ],
+      defaultExpanded: false,
+    },
+    generales: {
+      title: 'Bloques para agregar',
+      components: ['Texto', 'TextoImagen', 'Imagen', 'Video', 'Llamada'],
+      defaultExpanded: true,
+    },
+  },
+
+  root: {
+    // El marco del sitio alrededor de la página, para que se vea como en línea.
+    render: ({ children }: { children: React.ReactNode }) => (
+      <div className="relative isolate min-h-screen w-full bg-paper">
+        <Nav onOpenMenu={() => {}} />
+        {children}
+        <Footer />
+      </div>
+    ),
+  },
+
+  components: {
+    HeroInicio: bloque(
+      'HeroInicio',
+      {
+        titulo: texto('Título'),
+        subtitulo: parrafo('Subtítulo'),
+        boton: texto('Texto del botón de WhatsApp'),
+        enlace: texto('Texto del enlace a precios'),
+      },
+      unica,
+    ),
+    PreciosInicio: bloque(
+      'PreciosInicio',
+      {
+        titulo: texto('Título'),
+        intro: parrafo('Introducción'),
+        boton: texto('Texto del botón de Full Body'),
+      },
+      unica,
+    ),
+    ProtocoloInicio: bloque(
+      'ProtocoloInicio',
+      {
+        imagen: imagen('Foto', D.ProtocoloInicio.imagen),
+        alt,
+        titulo: texto('Título'),
+        texto: parrafo('Texto'),
+        pie: texto('Línea inferior'),
+      },
+      unica,
+    ),
+    SesionInicio: bloque('SesionInicio', { titulo: texto('Título'), intro: parrafo('Introducción') }, unica),
+    ResenasInicio: bloque(
+      'ResenasInicio',
+      { titulo: texto('Título'), intro: parrafo('Introducción'), enlace: texto('Texto del enlace a Google') },
+      unica,
+    ),
+    OtrosInicio: bloque(
+      'OtrosInicio',
+      {
+        titulo: texto('Título'),
+        diapositivas: {
+          type: 'array',
+          label: 'Tratamientos',
+          getItemSummary: (item: { titulo?: string }) => item.titulo || 'Tratamiento',
+          defaultItemProps: {
+            to: '/otros-servicios',
+            titulo: 'Nuevo tratamiento',
+            bajada: '',
+            descripcion: '',
+            imagen: '',
+            alt: '',
+          },
+          arrayFields: {
+            titulo: textoPlano('Nombre'),
+            bajada: textoPlano('Frase corta'),
+            descripcion: parrafoPlano('Descripción'),
+            imagen: imagen('Foto'),
+            alt,
+            video: video('Video en bucle (opcional)'),
+            to: {
+              type: 'select',
+              label: 'Lleva a la página',
+              options: [
+                { label: 'Cera', value: '/cera' },
+                { label: 'HIFU', value: '/hifu' },
+                { label: 'Otros servicios', value: '/otros-servicios' },
+                { label: 'Láser', value: '/laser' },
+              ],
+            },
+          },
+        },
+      },
+      unica,
+    ),
+    UbicacionesInicio: bloque('UbicacionesInicio', {}, unica),
+    PreguntasFrecuentes: bloque(
+      'PreguntasFrecuentes',
+      {
+        titulo: textoPlano('Título'),
+        intro: parrafoPlano('Introducción'),
+        preguntas: {
+          type: 'array',
+          label: 'Preguntas',
+          getItemSummary: (item: { pregunta?: string }) => item.pregunta || 'Pregunta nueva',
+          defaultItemProps: { pregunta: '', respuesta: '' },
+          arrayFields: { pregunta: textoPlano('Pregunta'), respuesta: parrafoPlano('Respuesta') },
+        },
+      },
+      unica,
+    ),
+    CierreInicio: bloque(
+      'CierreInicio',
+      {
+        imagen: imagen('Foto', D.CierreInicio.imagen),
+        alt,
+        titulo: texto('Título'),
+        texto: parrafo('Texto'),
+        boton: texto('Texto del botón'),
+      },
+      unica,
+    ),
+
+    Texto: bloque('Texto', {
+      titulo: texto('Título'),
+      texto: parrafo('Texto'),
+      fondo,
+      centrado: {
+        type: 'radio',
+        label: 'Alineación',
+        options: [
+          { label: 'Izquierda', value: 'no' },
+          { label: 'Centrado', value: 'si' },
+        ],
+      },
+      tipoBoton,
+      boton: texto('Texto del botón'),
+    }),
+    TextoImagen: bloque('TextoImagen', {
+      titulo: texto('Título'),
+      texto: parrafo('Texto'),
+      imagen: imagen('Foto'),
+      alt,
+      lado: {
+        type: 'radio',
+        label: 'Foto a la',
+        options: [
+          { label: 'Izquierda', value: 'izquierda' },
+          { label: 'Derecha', value: 'derecha' },
+        ],
+      },
+      fondo,
+      tipoBoton,
+      boton: texto('Texto del botón'),
+    }),
+    Imagen: bloque('Imagen', {
+      imagen: imagen('Foto'),
+      alt,
+      pie: texto('Pie de foto (opcional)'),
+      formato: {
+        type: 'select',
+        label: 'Formato',
+        options: [
+          { label: 'Panorámica (16:9)', value: '16:9' },
+          { label: 'Horizontal (3:2)', value: '3:2' },
+          { label: 'Cuadrada (1:1)', value: '1:1' },
+          { label: 'Vertical (4:5)', value: '4:5' },
+        ],
+      },
+    }),
+    Video: bloque('Video', {
+      titulo: texto('Título (opcional)'),
+      video: video('Video'),
+      poster: imagen('Portada (opcional)'),
+    }),
+    Llamada: bloque('Llamada', {
+      titulo: texto('Título'),
+      texto: parrafo('Texto'),
+      tipoBoton,
+      boton: texto('Texto del botón'),
+    }),
+  },
+}
+
+/** Interfaz de Puck en español. */
+export const diccionario = {
+  'header-publish': 'Publicar',
+  'header-undo': 'Deshacer',
+  'header-redo': 'Rehacer',
+  'header-toggle-leftsidebar': 'Mostrar u ocultar bloques',
+  'header-toggle-rightsidebar': 'Mostrar u ocultar ajustes',
+  'header-toggle-menubar': 'Mostrar u ocultar menú',
+  'action-selectparent': 'Seleccionar contenedor',
+  'action-drag': 'Arrastra para mover',
+  'action-duplicate': 'Duplicar',
+  'action-delete': 'Borrar',
+  'label-page': 'Página',
+  'label-component': 'Sección',
+  'outline-empty': 'Sin secciones',
+  'outline-item-collapse': 'Contraer',
+  'outline-item-expand': 'Expandir',
+  'outline-header-title': 'Orden de la página',
+  'outline-header-collapseall': 'Contraer todo',
+  'outline-item-duplicate': 'Duplicar',
+  'outline-item-delete': 'Borrar',
+  'drawer-category-collapse': 'Contraer {title}',
+  'drawer-category-expand': 'Expandir {title}',
+  'drawer-category-other': 'Otros',
+  'canvas-noconfig': 'Sin configuración para {type}',
+  'field-readonly': 'Solo lectura',
+  'field-arrayitem-summary': 'Elemento {index}',
+  'field-arrayitem-duplicate': 'Duplicar',
+  'field-arrayitem-delete': 'Borrar',
+  'field-external-selectdata': 'Elegir',
+  'field-external-search': 'Buscar',
+  'field-external-togglefilters': 'Filtros',
+  'field-external-item': 'Elemento',
+  'field-external-result-singular': '{count} resultado',
+  'field-external-result-plural': '{count} resultados',
+  'viewport-zoom-in': 'Acercar',
+  'viewport-zoom-out': 'Alejar',
+  'viewport-zoom-auto': '{zoom}% (automático)',
+  'viewport-toggle-menu': 'Tamaño de pantalla',
+  'viewport-switch': 'Ver en {label}',
+  'viewport-switch-default': 'Cambiar tamaño de pantalla',
+  'plugin-blocks': 'Bloques',
+  'plugin-outline': 'Orden',
+  'plugin-fields': 'Ajustes',
+  'plugin-components': 'Bloques',
+  'layout-maximize': 'Maximizar',
+  'layout-minimize': 'Minimizar',
+  'loader-loading': 'Cargando',
+}
+
+export const viewports = [
+  { width: 390, height: 'auto' as const, label: 'Celular', icon: 'Smartphone' as const },
+  { width: 820, height: 'auto' as const, label: 'Tableta', icon: 'Tablet' as const },
+  { width: 1280, height: 'auto' as const, label: 'Computadora', icon: 'Monitor' as const },
+]

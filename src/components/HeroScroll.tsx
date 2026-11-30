@@ -128,7 +128,12 @@ function Foto({ nombre, prioridad = false }: { nombre: 'inicio' | 'final'; prior
   )
 }
 
-export function HeroScroll({ children }: { children: ReactNode }) {
+/**
+ * `estatico`: dentro del editor (/admin) el hero vive en un iframe y sus
+ * `window`/`document` serían los del editor, así que se muestra la versión
+ * fija (la misma de reduced-motion) en lugar del recorrido con scroll.
+ */
+export function HeroScroll({ children, estatico = false }: { children: ReactNode; estatico?: boolean }) {
   const seccionRef = useRef<HTMLElement>(null)
   const capaRef = useRef<HTMLDivElement>(null)
   const huecoRef = useRef<HTMLDivElement>(null)
@@ -141,7 +146,7 @@ export function HeroScroll({ children }: { children: ReactNode }) {
   const logoFondoRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (document.documentElement.classList.contains('hero-estatico')) return
+    if (estatico || document.documentElement.classList.contains('hero-estatico')) return
     const seccion = seccionRef.current
     const capa = capaRef.current
     const hueco = huecoRef.current
@@ -391,9 +396,9 @@ export function HeroScroll({ children }: { children: ReactNode }) {
       seccion.removeEventListener('focusin', alEnfocar)
       raiz.classList.remove('logo-en-hero')
     }
-  }, [])
+  }, [estatico])
 
-  return (
+  const seccion = (
     <section id="inicio" ref={seccionRef} className="hero-scroll relative bg-hueso">
       <div ref={capaRef} className="hero-capa overflow-hidden">
         {/* Recuadro inicial: el primer cuadro entra contenido, no a pantalla
@@ -458,4 +463,6 @@ export function HeroScroll({ children }: { children: ReactNode }) {
       </div>
     </section>
   )
+
+  return estatico ? <div className="hero-estatico">{seccion}</div> : seccion
 }
