@@ -68,10 +68,11 @@ export const api = {
   restaurar: (id: string) => llamar<{ id: string; guardadoEn: string; contenido: Contenido }>('versiones', 'POST', { id }),
   medios: () => llamar<{ medios: Medio[] }>('medios'),
   borrarMedio: (url: string) => llamar('medios', 'DELETE', { url }),
-  subir: (archivo: File, alAvanzar: (pct: number) => void) => {
+  subir: async (original: File, alAvanzar: (pct: number) => void) => {
+    const archivo = await optimizarFoto(original)
     const limpio = archivo.name
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .replace(/[^a-z0-9.]+/g, '-')
     return upload(`medios/${limpio}`, archivo, {
@@ -81,6 +82,32 @@ export const api = {
       onUploadProgress: (e) => alAvanzar(e.percentage),
     })
   },
+}
+
+/*
+ * Una foto directa del celular pesa 3 a 8 MB y 4000 px o más: así haría lento
+ * el sitio. Antes de subirla se reduce a 2400 px como máximo y se pasa a WebP
+ * (calidad 0.85), que se ve igual y pesa una fracción. SVG, GIF y videos van
+ * tal cual. Si el navegador no puede procesarla, se sube la original.
+ */
+const LADO_MAXIMO = 2400
+
+async function optimizarFoto(archivo: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp|avif|heic|heif)$/.test(archivo.type)) return archivo
+  try {
+    const imagen = await createImageBitmap(archivo)
+    const escala = Math.min(1, LADO_MAXIMO / Math.max(imagen.width, imagen.height))
+    if (escala === 1 && archivo.size < 600 * 1024) return archivo
+    const lienzo = document.createElement('canvas')
+    lienzo.width = Math.round(imagen.width * escala)
+    lienzo.height = Math.round(imagen.height * escala)
+    lienzo.getContext('2d')!.drawImage(imagen, 0, 0, lienzo.width, lienzo.height)
+    const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/webp', 0.85))
+    if (!blob || blob.size >= archivo.size) return archivo
+    return new File([blob], archivo.name.replace(/\.[a-z0-9]+$/i, '') + '.webp', { type: 'image/webp' })
+  } catch {
+    return archivo
+  }
 }
 
 export function fechaLegible(iso: string | null): string {

@@ -7,6 +7,8 @@ import { useSucursalJsonLd } from '../hooks/useJsonLd'
 import { HORARIO, getSucursal, mapsEmbedUrl } from '../data/sucursales'
 import { MARCA } from '../data/marca'
 import { NotFound } from './NotFound'
+import { ContextoMedios, useReemplazo } from '../content/medios'
+import { useContext } from 'react'
 
 const SERVICIOS = [
   { to: '/laser/zonas', label: 'Depilación láser por zona' },
@@ -55,11 +57,14 @@ export function Sucursal() {
    * Coapa") sin que la página de servicio tenga que saber nada de esto.
    */
   useRememberSucursal(slug)
+  const { reemplazos: medios } = useContext(ContextoMedios)
 
   if (!sucursal) return <NotFound />
 
   const embedUrl = mapsEmbedUrl(sucursal)
   const foto = sucursal.foto && !FOTO_NO_ES_SUCURSAL.has(sucursal.slug) ? sucursal.foto : undefined
+  const fotoReemplazada = medios[`/sucursales/${sucursal.slug}`]
+  const hayFoto = Boolean(foto || fotoReemplazada)
 
   const ctaContext = {
     sku: `sucursal-${sucursal.slug}`,
@@ -191,7 +196,7 @@ export function Sucursal() {
         rutas reales del sitio. Nada inventado sobre la sucursal en sí.
       */}
       <section
-        className={`mt-20 grid gap-10 sm:mt-28 ${foto ? 'lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16' : ''}`}
+        className={`mt-20 grid gap-10 sm:mt-28 ${hayFoto ? 'lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16' : ''}`}
       >
         <div>
           <SectionHeading>{`Cómo trabajamos en ${sucursal.nombre}`}</SectionHeading>
@@ -207,14 +212,7 @@ export function Sucursal() {
           </p>
         </div>
 
-        {foto && (
-          <img
-            src={foto}
-            alt={`Sucursal Cire ${sucursal.nombre}`}
-            loading="lazy"
-            className="aspect-[892/629] w-full rounded-2xl object-cover"
-          />
-        )}
+        <FotoSucursal slug={sucursal.slug} foto={foto} alt={`Sucursal Cire ${sucursal.nombre}`} />
       </section>
 
       {/* ----------------------------------------------------- Servicios --- */}
@@ -258,4 +256,16 @@ export function Sucursal() {
       <div className="h-20 sm:h-28" aria-hidden="true" />
     </PageShell>
   )
+}
+
+/*
+ * Foto de la sucursal, reemplazable desde el editor (/admin). La clave es por
+ * sucursal y no por archivo: así también se le puede poner foto a las que hoy
+ * no tienen una del lugar (FOTO_NO_ES_SUCURSAL).
+ */
+function FotoSucursal({ slug, foto, alt }: { slug: string; foto?: string; alt: string }) {
+  const reemplazo = useReemplazo(`/sucursales/${slug}`, 'imagen', alt)
+  const src = reemplazo ?? foto
+  if (!src) return null
+  return <img src={src} alt={alt} loading="lazy" className="aspect-[892/629] w-full rounded-2xl object-cover" />
 }

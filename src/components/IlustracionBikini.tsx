@@ -1,3 +1,4 @@
+import { useReemplazo } from '../content/medios'
 import { useId } from 'react'
 
 /*
@@ -67,7 +68,17 @@ function Medallon({ vista, vello, x = 0 }: { vista: 'frente' | 'espalda'; vello?
   )
 }
 
+/*
+ * La ilustración se puede reemplazar por una imagen desde el editor (/admin):
+ * la clave es virtual ("ilustraciones/bikini-basico.svg"), no un archivo.
+ */
 export function IlustracionBikini({ slug, className = '' }: { slug: string; className?: string }) {
+  const reemplazo = useReemplazo(`ilustraciones/${slug}.svg`, 'imagen', `Ilustración ${slug.replace('-', ' ')}`)
+  if (reemplazo) return <img src={reemplazo} alt="" aria-hidden="true" className={`${className} object-contain`} />
+  return <IlustracionSvg slug={slug} className={className} />
+}
+
+function IlustracionSvg({ slug, className = '' }: { slug: string; className?: string }) {
   if (slug === 'bikini-brazilian') {
     return (
       <svg viewBox="0 0 372 200" className={className} aria-hidden="true">

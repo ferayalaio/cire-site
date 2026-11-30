@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useReemplazo } from '../content/medios'
 
 interface LoopVideoProps {
   src: string
@@ -47,7 +48,10 @@ interface LoopVideoProps {
  * `display: none` (los acentos `hidden md:block` en mobile) nunca intersecta,
  * así que en el teléfono directamente no se descarga.
  */
-export function LoopVideo({ src, className, poster, eager = false }: LoopVideoProps) {
+export function LoopVideo({ src: srcOriginal, className, poster: posterOriginal, eager = false }: LoopVideoProps) {
+  // Video o portada reemplazados desde el editor (/admin).
+  const src = useReemplazo(srcOriginal, 'video') ?? srcOriginal
+  const poster = useReemplazo(posterOriginal, 'imagen', 'Portada de video') ?? posterOriginal
   const ref = useRef<HTMLVideoElement>(null)
   const [cerca, setCerca] = useState(eager)
 

@@ -6,6 +6,7 @@ import { trackAgendarClick } from '../lib/analytics'
 import { AGENDAR_URL } from '../lib/site'
 import type { NavItem } from '../lib/nav'
 import { LOGO_IMAGE } from '../lib/constants'
+import { useReemplazo } from '../content/medios'
 
 interface NavProps {
   onOpenMenu: () => void
@@ -58,6 +59,7 @@ function AgendarLink({ className, children }: { className: string; children: Rea
 }
 
 export function Nav({ onOpenMenu }: NavProps) {
+  const logo = useReemplazo(LOGO_IMAGE, 'imagen', 'Logo') ?? LOGO_IMAGE
   const { pathname } = useLocation()
   const activeTo = activeItemTo(pathname)
 
@@ -73,7 +75,7 @@ export function Nav({ onOpenMenu }: NavProps) {
     <nav className="fixed inset-x-0 top-[var(--anuncio-h,0px)] z-50 border-b border-black/[0.06] bg-paper/95 backdrop-blur-md transition-[top] duration-300">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-6 sm:px-10">
         <Link to="/" className="flex shrink-0 items-center gap-3">
-          <img src={LOGO_IMAGE} alt="" width={40} height={40} data-logo-nav className="h-10 w-10 rounded-full" />
+          <img src={logo} alt="" width={40} height={40} data-logo-nav className="h-10 w-10 rounded-full" />
           <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Cire Depilación</span>
         </Link>
 

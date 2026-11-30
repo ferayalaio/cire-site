@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { useReemplazo } from '../content/medios'
+import { LOGO_IMAGE } from '../lib/constants'
 import { LogoCire } from './LogoCire'
 
 /*
@@ -133,7 +135,18 @@ function Foto({ nombre, prioridad = false }: { nombre: 'inicio' | 'final'; prior
  * `window`/`document` serían los del editor, así que se muestra la versión
  * fija (la misma de reduced-motion) en lugar del recorrido con scroll.
  */
-export function HeroScroll({ children, estatico = false }: { children: ReactNode; estatico?: boolean }) {
+/** Clave de la foto de portada para el editor: reemplazarla apaga la animación con scroll. */
+export const CLAVE_PORTADA = '/hero/final.webp'
+
+export function HeroScroll({ children, estatico: estaticoProp = false }: { children: ReactNode; estatico?: boolean }) {
+  /*
+   * Foto de portada subida desde el editor (/admin). La animación se arma con
+   * 97 cuadros extraídos del video original (scripts aparte), así que con una
+   * foto nueva el hero queda fijo con esa foto.
+   */
+  const portada = useReemplazo(CLAVE_PORTADA, 'imagen', 'Portada del inicio (reemplazarla quita la animación)')
+  const logo = useReemplazo(LOGO_IMAGE, 'imagen', 'Logo')
+  const estatico = estaticoProp || Boolean(portada)
   const seccionRef = useRef<HTMLElement>(null)
   const capaRef = useRef<HTMLDivElement>(null)
   const huecoRef = useRef<HTMLDivElement>(null)
@@ -437,7 +450,11 @@ export function HeroScroll({ children, estatico = false }: { children: ReactNode
             className="hero-hueco relative mt-5 min-h-[12rem] flex-1 overflow-hidden rounded-media lg:mt-0 lg:aspect-[5/4] lg:w-full lg:flex-none"
           >
             <div className="hero-solo-estatico" aria-hidden="true">
-              <Foto nombre="final" />
+              {portada ? (
+                <img src={portada} alt="" aria-hidden="true" className="hero-media absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <Foto nombre="final" />
+              )}
             </div>
           </div>
         </div>
@@ -459,7 +476,11 @@ export function HeroScroll({ children, estatico = false }: { children: ReactNode
       {/* Logo volador (fuera de la capa sticky para poder pasar sobre la nav). */}
       <div ref={logoRef} className="hero-logo" aria-hidden="true">
         <div ref={logoFondoRef} className="absolute inset-0 rounded-full" style={{ background: FONDO_LOGO, opacity: 0 }} />
-        <LogoCire className="relative h-full w-full" />
+        {logo ? (
+          <img src={logo} alt="" className="relative h-full w-full rounded-full object-cover" />
+        ) : (
+          <LogoCire className="relative h-full w-full" />
+        )}
       </div>
     </section>
   )

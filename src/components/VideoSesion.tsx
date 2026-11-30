@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useReemplazo } from '../content/medios'
 
 /*
  * Video de sesión real con narración (nov/26). Los reels traen subtítulos
@@ -9,7 +10,20 @@ import { useEffect, useRef, useState } from 'react'
  * Con `prefers-reduced-motion` no arrancan solos: se ve el poster y el mismo
  * botón los reproduce con sonido.
  */
-export function VideoSesion({ src, poster, titulo, etiqueta }: { src: string; poster: string; titulo: string; etiqueta?: string }) {
+export function VideoSesion({
+  src: srcOriginal,
+  poster: posterOriginal,
+  titulo,
+  etiqueta,
+}: {
+  src: string
+  poster: string
+  titulo: string
+  etiqueta?: string
+}) {
+  // Video o portada reemplazados desde el editor (/admin).
+  const src = useReemplazo(srcOriginal, 'video', etiqueta ?? titulo) ?? srcOriginal
+  const poster = useReemplazo(posterOriginal, 'imagen', `Portada: ${etiqueta ?? titulo}`) ?? posterOriginal
   const ref = useRef<HTMLVideoElement>(null)
   const [muted, setMuted] = useState(true)
   const [reproduciendo, setReproduciendo] = useState(false)

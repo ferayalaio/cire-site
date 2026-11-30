@@ -1,3 +1,4 @@
+import { useReemplazo } from '../content/medios'
 import { useState } from 'react'
 import type { PointerEvent } from 'react'
 import { WhatsAppCTA } from './WhatsAppCTA'
@@ -283,16 +284,7 @@ export function ChipsIncluye({ incluye, id }: { incluye: string[]; id: string })
           {NIVELES_BIKINI.map((nivel, i) => (
             <li key={nivel.slug} className="inline-flex items-center gap-1.5 text-[13px] text-neutral-700">
               {/* Ícono de marca solo si el archivo existe (ver SHOTLIST.md, sección 9). */}
-              {existeImagen(`iconos/bikini/${nivel.slug.replace('bikini-', '')}.svg`) && (
-                <img
-                  src={`/images/iconos/bikini/${nivel.slug.replace('bikini-', '')}.svg`}
-                  alt=""
-                  width={20}
-                  height={20}
-                  loading="lazy"
-                  className="h-5 w-5"
-                />
-              )}
+              <IconoBikini slug={nivel.slug} />
               {nivel.nombre.replace('Bikini ', '')}
               {i < NIVELES_BIKINI.length - 1 && (
                 <span aria-hidden="true" className="ml-1.5 text-neutral-400">
@@ -381,4 +373,12 @@ export function PaquetesGrid({ paquetes, cupon }: { paquetes: PaqueteVista[]; cu
       })}
     </ul>
   )
+}
+
+/* Ícono de marca de cada nivel de bikini: el archivo del repo o el que se subió desde el editor. */
+function IconoBikini({ slug }: { slug: string }) {
+  const archivo = `/images/iconos/bikini/${slug.replace('bikini-', '')}.svg`
+  const reemplazo = useReemplazo(archivo, 'imagen', `Ícono ${slug.replace('-', ' ')}`)
+  if (!reemplazo && !existeImagen(`iconos/bikini/${slug.replace('bikini-', '')}.svg`)) return null
+  return <img src={reemplazo ?? archivo} alt="" width={20} height={20} loading="lazy" className="h-5 w-5" />
 }

@@ -33,6 +33,7 @@ import { CERA, FULL_BODY, HIFU_PROTOCOLOS, NIVELES_BIKINI, OTROS_SERVICIOS, PROM
 import { PROMO_TEMPORADA } from '../data/promos'
 import { TESTIMONIOS_HOME } from '../data/testimonios'
 import { elegirVideos, rutaVideo, VIDEOS } from '../data/videos-sesion'
+import { useReemplazo } from '../content/medios'
 import { useFaqJsonLd } from '../hooks/useJsonLd'
 import type { WhatsAppClickContext } from '../lib/analytics'
 import { cuponVigente, fullBodyVista, paquetesHome } from '../lib/precios'
@@ -472,7 +473,13 @@ export const DEFECTO_SESION: PropsSesion = {
   intro: 'Así se vive una sesión en nuestras cabinas, de principio a fin. Activa el sonido para escuchar cada video.',
 }
 
-export function SesionInicio({ titulo, intro }: PropsSesion) {
+/* Solo registra el medio en la pestaña "Fotos y videos" del editor; no pinta nada. */
+function RegistroMedio({ clave, tipo, descripcion }: { clave: string; tipo: 'imagen' | 'video'; descripcion: string }) {
+  useReemplazo(clave, tipo, descripcion)
+  return null
+}
+
+export function SesionInicio({ titulo, intro, puck }: PropsSesion) {
   // Rotación por visita: 3 de 6 videos, sin juntar el 2 y el 3 (ver data/videos-sesion.ts).
   const [videos] = useState(elegirVideos)
 
@@ -492,6 +499,16 @@ export function SesionInicio({ titulo, intro }: PropsSesion) {
           </li>
         ))}
       </ul>
+
+      {/* En el editor se listan los 6 videos, no solo los 3 que tocaron en esta visita. */}
+      {puck?.isEditing &&
+        VIDEOS.map((v) => {
+          const r = rutaVideo(v.id, urlImagen(`sesiones/${v.id}-poster.jpg`))
+          return [
+            <RegistroMedio key={`v${v.id}`} clave={r.src} tipo="video" descripcion={v.etiqueta} />,
+            <RegistroMedio key={`p${v.id}`} clave={r.poster} tipo="imagen" descripcion={`Portada: ${v.etiqueta}`} />,
+          ]
+        })}
     </Section>
   )
 }

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import manifiesto from '../data/imagenes-manifest.json'
+import { useReemplazo } from '../content/medios'
 
 /*
  * <ImagenPendiente> (nov/26): el único componente de imagen del home.
@@ -81,6 +82,25 @@ export function ImagenPendiente({
   const [pw, ph] = proporcion.split(':').map(Number)
   const style: CSSProperties | undefined = claseProporcion ? undefined : { aspectRatio: `${pw} / ${ph}` }
   const caja = `relative overflow-hidden ${claseProporcion ?? ''} ${className}`
+
+  // Foto reemplazada desde el editor (/admin): va directa, sin srcset.
+  const reemplazo = useReemplazo(ruta, 'imagen', alt)
+  if (reemplazo) {
+    return (
+      <div className={caja} style={style}>
+        <img
+          src={reemplazo}
+          alt={alt}
+          loading={prioridad ? 'eager' : 'lazy'}
+          fetchPriority={prioridad ? 'high' : undefined}
+          decoding="async"
+          className={`absolute inset-0 h-full w-full object-cover ${imgClassName}`}
+          style={imgStyle}
+        />
+        {children}
+      </div>
+    )
+  }
 
   if (entrada) {
     const srcset = (ext: string) => entrada.anchos.map((w) => `${entrada.base}-${w}.${ext} ${w}w`).join(', ')
