@@ -25,14 +25,35 @@ import {
   PAQUETES_HOME,
   ZONAS,
 } from '../data/precios'
+import { HORARIO, SUCURSALES } from '../data/sucursales'
+import {
+  TESTIMONIOS_CERA,
+  TESTIMONIOS_HIFU,
+  TESTIMONIOS_HOME,
+  TESTIMONIOS_LASER,
+  TESTIMONIOS_LASER_BIKINI,
+  TESTIMONIOS_LASER_CUERPO_COMPLETO,
+  TESTIMONIOS_LASER_ZONAS,
+  TESTIMONIOS_OTROS_SERVICIOS,
+} from '../data/testimonios'
 
-export type TipoCampo = 'texto' | 'parrafo' | 'precio' | 'numero' | 'si-no' | 'lista' | 'lista-numeros' | 'fecha'
+export type TipoCampo = 'texto' | 'parrafo' | 'precio' | 'numero' | 'si-no' | 'lista' | 'lista-numeros' | 'fecha' | 'tabla'
+
+export interface Columna {
+  clave: string
+  etiqueta: string
+  tipo: 'texto' | 'parrafo'
+}
 
 export interface Campo {
   clave: string
   etiqueta: string
   tipo: TipoCampo
   ayuda?: string
+  /** Solo para 'tabla': columnas de cada fila. */
+  columnas?: Columna[]
+  /** Solo para 'tabla': cómo se llama cada fila ("reseña", "horario"). */
+  fila?: string
 }
 
 interface Base {
@@ -219,6 +240,91 @@ export const SECCIONES_PRECIOS: Seccion[] = [
       { clave: 'nota', etiqueta: 'Nota', tipo: 'texto', ayuda: 'Solo se muestra si no hay plazos capturados.' },
     ],
     base: MSI,
+  },
+]
+
+const columnasResena: Columna[] = [
+  { clave: 'autor', etiqueta: 'Nombre', tipo: 'texto' },
+  { clave: 'sucursal', etiqueta: 'Sucursal (opcional)', tipo: 'texto' },
+  { clave: 'texto', etiqueta: 'Reseña', tipo: 'parrafo' },
+]
+const resenas = (clave: string, etiqueta: string): Campo => ({
+  clave,
+  etiqueta,
+  tipo: 'tabla',
+  fila: 'reseña',
+  columnas: columnasResena,
+})
+
+/** Datos del negocio que no son precios: sucursales, horario y reseñas. */
+export const SECCIONES_DATOS: Seccion[] = [
+  {
+    tipo: 'lista',
+    clave: 'sucursales',
+    titulo: 'Sucursales',
+    descripcion: 'Dirección, teléfono y zona de cada sucursal. La foto se cambia en el editor, pestaña "Fotos y videos".',
+    paginas: [
+      { ruta: '/#ubicaciones', nombre: 'Inicio' },
+      { ruta: '/ubicaciones/polanco', nombre: 'Página de sucursal' },
+    ],
+    campos: [
+      { clave: 'nombre', etiqueta: 'Nombre', tipo: 'texto' },
+      { clave: 'direccion', etiqueta: 'Dirección', tipo: 'parrafo' },
+      { clave: 'referencias', etiqueta: 'Cómo llegar / referencias', tipo: 'parrafo' },
+      { clave: 'telefono', etiqueta: 'Teléfono', tipo: 'texto', ayuda: 'Con lada: +52 55 1234 5678' },
+      { clave: 'mapsUrl', etiqueta: 'Enlace de Google Maps', tipo: 'texto' },
+      { clave: 'zonaBusqueda', etiqueta: 'Zona (como la busca la gente)', tipo: 'texto', ayuda: 'Ejemplo: "Polanco y Anzures".' },
+      { clave: 'alcaldia', etiqueta: 'Alcaldía o municipio', tipo: 'texto' },
+      { clave: 'cercanas', etiqueta: 'Colonias cercanas', tipo: 'lista', ayuda: 'Una por renglón.' },
+    ],
+    base: SUCURSALES,
+  },
+  {
+    tipo: 'objeto',
+    clave: 'horario',
+    titulo: 'Horario',
+    descripcion: 'El horario que se muestra en todas las sucursales.',
+    paginas: [{ ruta: '/ubicaciones/polanco', nombre: 'Página de sucursal' }],
+    campos: [
+      {
+        clave: 'filas',
+        etiqueta: 'Días y horas',
+        tipo: 'tabla',
+        fila: 'horario',
+        columnas: [
+          { clave: 'dias', etiqueta: 'Días', tipo: 'texto' },
+          { clave: 'horas', etiqueta: 'Horas', tipo: 'texto' },
+        ],
+      },
+    ],
+    base: { filas: HORARIO },
+  },
+  {
+    tipo: 'objeto',
+    clave: 'resenas',
+    titulo: 'Reseñas de clientas',
+    descripcion: 'Las reseñas que aparecen en cada página. Copia el texto tal cual lo escribió la clienta en Google.',
+    paginas: [{ ruta: '/#resenas', nombre: 'Inicio' }],
+    campos: [
+      resenas('inicio', 'Inicio'),
+      resenas('laser', 'Láser'),
+      resenas('laserZonas', 'Láser por zonas'),
+      resenas('laserBikini', 'Láser bikini'),
+      resenas('laserCuerpoCompleto', 'Láser cuerpo completo'),
+      resenas('cera', 'Cera'),
+      resenas('hifu', 'HIFU'),
+      resenas('otrosServicios', 'Otros servicios'),
+    ],
+    base: {
+      inicio: TESTIMONIOS_HOME,
+      laser: TESTIMONIOS_LASER,
+      laserZonas: TESTIMONIOS_LASER_ZONAS,
+      laserBikini: TESTIMONIOS_LASER_BIKINI,
+      laserCuerpoCompleto: TESTIMONIOS_LASER_CUERPO_COMPLETO,
+      cera: TESTIMONIOS_CERA,
+      hifu: TESTIMONIOS_HIFU,
+      otrosServicios: TESTIMONIOS_OTROS_SERVICIOS,
+    },
   },
 ]
 

@@ -126,6 +126,9 @@ export function CampoEditable({
         </label>
       )
 
+    case 'tabla':
+      return <CampoTabla campo={campo} valor={valor} alCambiar={alCambiar} />
+
     case 'lista':
     case 'lista-numeros': {
       const numeros = campo.tipo === 'lista-numeros'
@@ -170,5 +173,67 @@ export function Boton({
     >
       {children}
     </button>
+  )
+}
+
+/* Filas editables (reseñas, horario): agregar, quitar y reordenar. Conserva las claves que no se editan (p. ej. avatarSrc). */
+function CampoTabla({ campo, valor, alCambiar }: { campo: Campo; valor: unknown; alCambiar: (v: unknown) => void }) {
+  const filas = Array.isArray(valor) ? (valor as Record<string, unknown>[]) : []
+  const columnas = campo.columnas ?? []
+  const nombre = campo.fila ?? 'fila'
+  const cambiar = (nuevas: Record<string, unknown>[]) => alCambiar(nuevas)
+  const mover = (i: number, j: number) => {
+    if (j < 0 || j >= filas.length) return
+    const copia = [...filas]
+    const [f] = copia.splice(i, 1)
+    copia.splice(j, 0, f)
+    cambiar(copia)
+  }
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-1.5 text-[13px] font-semibold text-ink">{campo.etiqueta}</legend>
+      {campo.ayuda && <p className="-mt-1 text-[12.5px] text-ink/60">{campo.ayuda}</p>}
+      {filas.map((fila, i) => (
+        <div key={i} className="flex flex-col gap-3 rounded-lg border border-linea bg-white p-3">
+          {columnas.map((col) => (
+            <label key={col.clave} className="flex flex-col gap-1 text-[12.5px] font-semibold text-ink">
+              {col.etiqueta}
+              {col.tipo === 'parrafo' ? (
+                <textarea
+                  rows={3}
+                  className={`${caja} resize-y font-normal leading-relaxed`}
+                  value={(fila[col.clave] as string) ?? ''}
+                  onChange={(e) => cambiar(filas.map((f, k) => (k === i ? { ...f, [col.clave]: e.target.value } : f)))}
+                />
+              ) : (
+                <input
+                  className={`${caja} font-normal`}
+                  value={(fila[col.clave] as string) ?? ''}
+                  onChange={(e) => cambiar(filas.map((f, k) => (k === i ? { ...f, [col.clave]: e.target.value } : f)))}
+                />
+              )}
+            </label>
+          ))}
+          <div className="flex gap-1">
+            <Boton variante="fantasma" className="min-h-8 px-2" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, i - 1)}>
+              ↑
+            </Boton>
+            <Boton variante="fantasma" className="min-h-8 px-2" aria-label="Bajar" disabled={i === filas.length - 1} onClick={() => mover(i, i + 1)}>
+              ↓
+            </Boton>
+            <Boton
+              variante="fantasma"
+              className="ml-auto min-h-8 px-2 text-[13px]"
+              onClick={() => confirm(`¿Quitar este ${nombre}?`) && cambiar(filas.filter((_, k) => k !== i))}
+            >
+              Quitar
+            </Boton>
+          </div>
+        </div>
+      ))}
+      <Boton className="self-start" onClick={() => cambiar([...filas, Object.fromEntries(columnas.map((c) => [c.clave, '']))])}>
+        + Agregar {nombre}
+      </Boton>
+    </fieldset>
   )
 }

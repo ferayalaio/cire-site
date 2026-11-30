@@ -27,23 +27,37 @@ export function useBorrador(usuario: Usuario, alSalir: () => void) {
 
   const base = useRef<string | null>(null)
   const ultimo = useRef<Contenido>({})
+  // Lo último que llegó del servidor: si `ultimo` es distinto, hubo cambios sin recargar.
+  const inicial = useRef<Contenido>(ultimo.current)
   const temporizador = useRef<number | undefined>(undefined)
   const enCurso = useRef<Promise<void> | null>(null)
 
   useEffect(() => {
+    /*
+     * `vigente` descarta la respuesta de una carga que ya no aplica (React en
+     * modo estricto monta dos veces; una respuesta lenta no debe pisar lo que
+     * la persona ya editó). Y si ya hubo cambios, no se recarga encima.
+     */
+    let vigente = true
     api
       .contenido()
       .then((e) => {
+        if (!vigente || ultimo.current !== inicial.current) return
         base.current = e.id
         ultimo.current = e.contenido
+        inicial.current = e.contenido
         setEstado(e)
         setBorrador(e.contenido)
         setRevision((r) => r + 1)
       })
       .catch((e) => {
+        if (!vigente) return
         if (e instanceof ErrorApi && e.status === 401) alSalir()
         else setErrorCarga(e instanceof Error ? e.message : 'No se pudo cargar el contenido.')
       })
+    return () => {
+      vigente = false
+    }
   }, [alSalir])
 
   const guardarAhora = useCallback(async (): Promise<boolean> => {

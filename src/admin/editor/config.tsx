@@ -154,10 +154,24 @@ export const configEditor: Config = {
   root: {
     // Encabezado de las páginas internas (título e intro). El inicio no lleva.
     fields: {},
-    resolveFields: (_data: unknown, { metadata }: { metadata?: { ruta?: string } }) =>
-      paginaEditable(String(metadata?.ruta ?? '/'))?.encabezado && !paginaEditable(String(metadata?.ruta ?? '/'))?.encabezado?.propio
-        ? { titulo: textoPlano('Título de la página'), intro: parrafoPlano('Introducción') }
-        : {},
+    resolveFields: (_data: unknown, { metadata }: { metadata?: { ruta?: string } }) => {
+      const pagina = paginaEditable(String(metadata?.ruta ?? '/'))
+      const encabezado = pagina?.encabezado && !pagina.encabezado.propio
+      return {
+        ...(encabezado ? { titulo: textoPlano('Título de la página'), intro: parrafoPlano('Introducción') } : {}),
+        // Cómo sale la página en Google. Vacío = el de siempre (se ve de ejemplo).
+        seoTitulo: {
+          type: 'text',
+          label: 'Título en Google (opcional)',
+          placeholder: pagina?.meta.title,
+        },
+        seoDescripcion: {
+          type: 'textarea',
+          label: 'Descripción en Google (opcional)',
+          placeholder: pagina?.meta.description,
+        },
+      }
+    },
     // El marco del sitio alrededor de la página, para que se vea como en línea.
     render: ({ children, titulo, intro, puck }: { children: React.ReactNode; titulo?: string; intro?: string; puck?: { metadata?: { ruta?: string } } }) => (
       <div className="relative isolate min-h-screen w-full bg-paper">

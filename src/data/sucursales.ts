@@ -1,3 +1,4 @@
+import { editableLista, editableObjeto } from '../content/editable'
 /*
  * Las 5 sucursales. Fuente de /ubicaciones y de /ubicaciones/:slug.
  *
@@ -96,17 +97,21 @@ export const REGION_SIGLA: Record<Region, string> = {
  * llega a tener horario propio, se le agrega un campo `horarios` a esa sucursal
  * y la página lo prefiere sobre este.
  */
-export const HORARIO = [
-  { dias: 'Lunes a viernes', horas: '10:00 – 20:00' },
-  { dias: 'Sábados', horas: '9:00 – 16:00' },
-]
+/* Editable desde el portal (/admin → Precios y datos → Horario). */
+export const HORARIO: { dias: string; horas: string }[] = editableObjeto('horario', {
+  filas: [
+    { dias: 'Lunes a viernes', horas: '10:00 – 20:00' },
+    { dias: 'Sábados', horas: '9:00 – 16:00' },
+  ],
+}).filas
 
 /*
  * NOTA: la regla de Del Valle (sesiones cada 8 semanas) NO va acá ni en
  * ninguna página. Se comunica en WhatsApp al confirmar sucursal — es una
  * decisión de negocio, no un olvido.
  */
-export const SUCURSALES: Sucursal[] = [
+/* Editables desde el portal (/admin → Precios y datos → Sucursales); la foto, desde "Fotos y videos". */
+export const SUCURSALES: Sucursal[] = editableLista('sucursales', [
   {
     slug: 'polanco',
     nombre: 'Polanco',
@@ -171,7 +176,7 @@ export const SUCURSALES: Sucursal[] = [
     telefono: '+52 722 326 0878',
     foto: '/sucursales/cire-depilacion-metepec.webp',
   },
-]
+])
 
 /*
  * `agruparPorRegion` vivía acá y agrupaba las tarjetas del home bajo un

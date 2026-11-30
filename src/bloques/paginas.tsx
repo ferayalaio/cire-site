@@ -29,6 +29,7 @@ import {
   LASER_VIDEO_PRINCIPAL,
   LASER_VIDEO_PRINCIPAL_POSTER,
 } from '../lib/constants'
+import { paginasNuevasPublicadas } from '../content/editable'
 import { BLOQUES, type TipoBloque } from './registro'
 import type { DatosPagina } from './tipos'
 
@@ -114,6 +115,8 @@ const PREGUNTAS_HIFU = [
 export interface PaginaEditable {
   ruta: string
   nombre: string
+  /** Título y descripción para Google por defecto; el cliente los puede cambiar en el editor (raíz de la página). */
+  meta: { title: string; description: string }
   /** Páginas internas: el encabezado de PageShell. El inicio no lleva. */
   encabezado?: Encabezado
   bloques: { tipo: TipoBloque; props?: Record<string, unknown> }[]
@@ -123,6 +126,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/',
     nombre: 'Inicio',
+    meta: {
+      title: 'Depilación láser en CDMX y Metepec — Cire Depilación',
+      description:
+        'Depilación láser de diodo con punta de zafiro, cera y HIFU. 5 sucursales: Polanco, Del Valle, Coapa, Oriente y Metepec. Agenda tu evaluación por WhatsApp.',
+    },
     bloques: [
       { tipo: 'HeroInicio' },
       { tipo: 'PreciosInicio' },
@@ -138,6 +146,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/laser',
     nombre: 'Láser',
+    meta: {
+      title: 'Depilación láser de diodo: zonas, bikini y Full Body',
+      description:
+        'Depilación láser de diodo con punta de zafiro y Protocolo Láser Expert 8®. Arma tu tratamiento por zona, por nivel de bikini o cuerpo completo.',
+    },
     encabezado: {
       titulo: 'Depilación láser de diodo',
       intro: 'Elige cómo quieres armar tu tratamiento: zona por zona, un nivel de bikini, o cuerpo completo en una sola sesión.',
@@ -173,6 +186,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/laser/zonas',
     nombre: 'Láser · Zonas',
+    meta: {
+      title: 'Precios de depilación láser por zona',
+      description:
+        'Precio de depilación láser por zona y por paquete de 8 sesiones: axilas, piernas, brazos, rostro, espalda y más. Compara contra los combos.',
+    },
     encabezado: {
       titulo: 'Precios de depilación láser por zona',
       intro:
@@ -200,6 +218,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/laser/bikini',
     nombre: 'Láser · Bikini',
+    meta: {
+      title: 'Depilación láser de bikini y brazilian: 4 niveles',
+      description:
+        'Depilación láser de bikini en 4 niveles: básico, sexy, french y brazilian. Qué cubre cada uno y precio del paquete. CDMX y Metepec.',
+    },
     encabezado: {
       titulo: 'Depilación láser de bikini',
       intro: 'Elige según cuánta cobertura quieres. Precio por paquete de 8 sesiones.',
@@ -225,6 +248,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/laser/cuerpo-completo',
     nombre: 'Láser · Cuerpo completo',
+    meta: {
+      title: 'Depilación láser cuerpo completo (Full Body)',
+      description:
+        'Depilación láser de cuerpo completo: todas las zonas en una sola sesión, el paquete con mejor precio por área. Sucursales en CDMX y Metepec.',
+    },
     encabezado: {
       titulo: 'Depilación láser de cuerpo completo',
       intro: `${listaZonas(FULL_BODY.incluye)} en un solo paquete de ${FULL_BODY.sesiones ?? 8} sesiones. Una sola cita por sesión, con resultados progresivos.`,
@@ -290,6 +318,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/cera',
     nombre: 'Cera',
+    meta: {
+      title: 'Depilación con cera en CDMX y Metepec',
+      description:
+        'Depilación con cera italiana con resultado inmediato, para quien no es candidata a láser. Precios por zona en sucursales de CDMX y Metepec.',
+    },
     encabezado: {
       titulo: 'Depilación con cera italiana',
       intro: 'Cera italiana, para quien prefiere resultado inmediato o no es candidata a láser.',
@@ -334,6 +367,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/hifu',
     nombre: 'HIFU',
+    meta: {
+      title: 'HIFU 4D: lifting facial y corporal sin cirugía',
+      description:
+        'HIFU 4D para reafirmar y rejuvenecer rostro y cuerpo sin cirugía, desde las capas profundas de la piel. Protocolo, resultados y paquetes.',
+    },
     encabezado: { titulo: 'HIFU 4D: Cire Lift Protocol', intro: '', propio: true },
     bloques: [
       { tipo: 'HeroHifu' },
@@ -413,6 +451,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/otros-servicios',
     nombre: 'Otros servicios',
+    meta: {
+      title: 'Tratamientos corporales: moldeo, celulitis y post operatorio',
+      description:
+        'Moldeo corporal, tratamiento anticelulítico Cire Sculpt y masaje post operatorio con drenaje. Precios por número de sesiones en CDMX y Metepec.',
+    },
     encabezado: {
       titulo: 'Tratamientos corporales',
       intro: 'Lo que hacemos además de depilación: recuperación y moldeado corporal.',
@@ -454,6 +497,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/otros-servicios/moldeo-corporal',
     nombre: 'Otros servicios · Moldeo corporal',
+    meta: {
+      title: 'Moldeo corporal: Cire-Na y Cire Body, precios',
+      description:
+        'Moldeo corporal con Moldeo Cire-Na y Cire Body: precios por número de sesiones. Sucursales en CDMX y Metepec, agenda por WhatsApp.',
+    },
     encabezado: {
       titulo: 'Moldeo corporal',
       intro: 'Moldeo Cire-Na y Cire Body, con precio por número de sesiones.',
@@ -495,6 +543,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/otros-servicios/cire-sculpt-anticelulitico',
     nombre: 'Otros servicios · Cire Sculpt',
+    meta: {
+      title: 'Tratamiento anticelulítico Cire Sculpt: precios',
+      description:
+        'Cire Sculpt, tratamiento anticelulítico: precios por número de sesiones. Sucursales en CDMX y Metepec, agenda tu cita por WhatsApp.',
+    },
     encabezado: {
       titulo: 'Cire Sculpt Anticelulítico',
       intro: 'Cire Sculpt Anti, con precio por número de sesiones.',
@@ -530,6 +583,11 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   {
     ruta: '/otros-servicios/post-operatorio',
     nombre: 'Otros servicios · Post operatorio',
+    meta: {
+      title: 'Masaje post operatorio y drenaje: precios',
+      description:
+        'Cire Sculpt Post Op: drenaje y acompañamiento en tu recuperación después de una cirugía estética. Precios por número de sesiones en CDMX y Metepec.',
+    },
     encabezado: {
       titulo: 'Masaje post operatorio Cire Sculpt',
       intro: 'Post Op: drenaje y acompañamiento en tu recuperación, con precio por número de sesiones.',
@@ -559,8 +617,67 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   }
 ]
 
+/* -------------------------------------------------------------------------- */
+/* Páginas nuevas creadas por el cliente desde el editor                       */
+/* -------------------------------------------------------------------------- */
+
+/** Lo que se guarda de una página creada desde el editor (`contenido.paginasNuevas`). */
+export interface PaginaNuevaGuardada {
+  ruta: string
+  nombre: string
+}
+
+/** Rutas que ya usa el sitio: una página nueva no puede ocuparlas. */
+export const RUTAS_RESERVADAS = ['/admin', '/api', '/agendar', '/sistema', '/opinion', '/tarjeta', '/ubicaciones', '/blog', '/paquetes', '/aviso-de-privacidad', '/tipografias']
+
+export function rutaValida(ruta: string): boolean {
+  if (!/^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(ruta)) return false
+  if (PAGINAS_EDITABLES.some((p) => p.ruta === ruta)) return false
+  return !RUTAS_RESERVADAS.some((r) => ruta === r || ruta.startsWith(`${r}/`))
+}
+
+/* Una página nueva arranca con un encabezado, un bloque de texto y el llamado a agendar. */
+function definicionNueva({ ruta, nombre }: PaginaNuevaGuardada): PaginaEditable {
+  return {
+    ruta,
+    nombre,
+    // Nunca vacía: el prerender detiene el build si una página no tiene descripción.
+    meta: {
+      title: `${nombre} — Cire Depilación`,
+      description: `${nombre} en Cire Depilación: depilación láser, cera y HIFU en CDMX y Metepec. Agenda tu cita por WhatsApp.`,
+    },
+    encabezado: { titulo: nombre, intro: '', migas: [{ label: 'Inicio', to: '/' }] },
+    bloques: [{ tipo: 'Texto' }, { tipo: 'Llamada' }],
+  }
+}
+
+let paginasNuevas: PaginaEditable[] = []
+
+/**
+ * Define las páginas creadas desde el editor. El sitio público las toma de
+ * lo publicado (abajo); el editor, del borrador mientras se edita.
+ */
+export function definirPaginasNuevas(lista: unknown): void {
+  paginasNuevas = Array.isArray(lista)
+    ? (lista as PaginaNuevaGuardada[])
+        .filter((p) => p && typeof p.ruta === 'string' && typeof p.nombre === 'string' && rutaValida(p.ruta))
+        .map(definicionNueva)
+    : []
+}
+
+definirPaginasNuevas(paginasNuevasPublicadas())
+
+export function esPaginaNueva(ruta: string): boolean {
+  return paginasNuevas.some((p) => p.ruta === ruta)
+}
+
+/** Las de siempre y las creadas desde el editor. */
+export function todasLasPaginas(): PaginaEditable[] {
+  return [...PAGINAS_EDITABLES, ...paginasNuevas]
+}
+
 export function paginaEditable(ruta: string): PaginaEditable | undefined {
-  return PAGINAS_EDITABLES.find((p) => p.ruta === ruta)
+  return todasLasPaginas().find((p) => p.ruta === ruta)
 }
 
 /** Datos por defecto de una página: sus bloques con ids estables y el encabezado en root. */

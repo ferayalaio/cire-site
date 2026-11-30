@@ -69,6 +69,11 @@ export function paginasPublicadas(): Record<string, import('../bloques/tipos').D
   return res
 }
 
+/** Páginas creadas desde el editor (solo ruta y nombre; el contenido va en `paginas`). */
+export function paginasNuevasPublicadas(): unknown {
+  return contenido.paginasNuevas
+}
+
 /** Fecha de la versión publicada que está en este build (o null). */
 export const PUBLICADO_EN: string | null =
   typeof contenido._publicadoEn === 'string' ? contenido._publicadoEn : null

@@ -10,11 +10,11 @@ import { Laser } from './pages/Laser'
 import { LaserBikini } from './pages/LaserBikini'
 import { LaserCuerpoCompleto } from './pages/LaserCuerpoCompleto'
 import { LaserZonas } from './pages/LaserZonas'
-import { NotFound } from './pages/NotFound'
 import { OtrosServicios } from './pages/OtrosServicios'
 import { OtrosServiciosCireSculpt } from './pages/OtrosServiciosCireSculpt'
 import { OtrosServiciosMoldeoCorporal } from './pages/OtrosServiciosMoldeoCorporal'
 import { OtrosServiciosPostOperatorio } from './pages/OtrosServiciosPostOperatorio'
+import { PaginaNueva } from './pages/PaginaNueva'
 import { PaqueteRedirect } from './pages/PaqueteRedirect'
 import { Sucursal } from './pages/Sucursal'
 
@@ -76,7 +76,8 @@ export function AppRoutes() {
           </Route>
           <Route path="ubicacion" element={<Navigate to="/#ubicaciones" replace />} />
 
-          <Route path="*" element={<NotFound />} />
+          {/* Páginas creadas desde el editor (/admin); si no hay ninguna con esa ruta, 404. */}
+          <Route path="*" element={<PaginaNueva />} />
         </Route>
       </Routes>
   )

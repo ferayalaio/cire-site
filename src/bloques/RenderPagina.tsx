@@ -10,8 +10,9 @@
  */
 import { createElement, Fragment } from 'react'
 import { paginasPublicadas } from '../content/editable'
+import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { MarcoPagina } from './MarcoPagina'
-import { paginaPorDefecto } from './paginas'
+import { paginaEditable, paginaPorDefecto } from './paginas'
 import { BLOQUES, esTipoBloque } from './registro'
 import type { DatosPagina } from './tipos'
 
@@ -30,7 +31,14 @@ export function RenderBloques({ datos }: { datos: DatosPagina }) {
 
 export function RenderPagina({ ruta }: { ruta: string }) {
   const datos = paginasPublicadas()[ruta] ?? paginaPorDefecto(ruta)
-  const raiz = (datos.root?.props ?? {}) as { titulo?: string; intro?: string }
+  const raiz = (datos.root?.props ?? {}) as { titulo?: string; intro?: string; seoTitulo?: string; seoDescripcion?: string }
+
+  // Título y descripción para Google: lo que puso el cliente o, si lo dejó vacío, el del código.
+  const meta = paginaEditable(ruta)?.meta
+  useDocumentMeta({
+    title: raiz.seoTitulo?.trim() || meta?.title || '',
+    description: raiz.seoDescripcion?.trim() || meta?.description || raiz.intro?.trim(),
+  })
   return (
     <MarcoPagina ruta={ruta} titulo={raiz.titulo} intro={raiz.intro}>
       <RenderBloques datos={datos} />

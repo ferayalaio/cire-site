@@ -4,6 +4,7 @@ import { StaticRouter } from 'react-router-dom'
 import { AppRoutes } from './App'
 import { BLOG_POSTS } from './data/blog'
 import { SUCURSALES } from './data/sucursales'
+import { todasLasPaginas, esPaginaNueva } from './bloques/paginas'
 import { getSsrHead, resetSsrHead, type SsrHead } from './lib/ssr-head'
 
 /*
@@ -48,6 +49,10 @@ export const ROUTES: string[] = [
   '/blog',
   ...BLOG_POSTS.map((post) => `/blog/${post.slug}`),
   '/aviso-de-privacidad',
+  // Páginas creadas desde el editor (/admin) y publicadas.
+  ...todasLasPaginas()
+    .map((p) => p.ruta)
+    .filter(esPaginaNueva),
 ]
 
 /* Ruta inexistente a propósito: su render es el 404.html. */
