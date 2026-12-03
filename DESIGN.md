@@ -289,3 +289,7 @@ Esta sección manda sobre lo anterior cuando choquen.
 - **Imágenes.** Siempre con `<ImagenPendiente ruta proporcion alt>`. Las fotos van en `public/images/` con los nombres de `SHOTLIST.md`; `scripts/imagenes.mjs` genera AVIF/WebP/JPG y el manifiesto. Sin foto, el componente muestra la tarjeta "Imagen pendiente" con la misma caja.
 - **Promos.** Solo como cupón (`.cupon`, borde punteado) desde `data/promos.ts`; se apagan solas al pasar `hasta`. Nunca precios ni stickers dentro de una foto.
 - **Precios.** Las vistas leen `lib/precios.ts` (vigente, tachado, ahorro calculado). Nunca se escribe un ahorro a mano.
+
+## Excepción 2026-12-02: la tienda en línea se ve como Shopify
+
+Dentro de `.shop` (`/tienda`, el carrito lateral y `/comprar`) la tienda imita a propósito una tienda de Shopify (tema Dawn y checkout de Shopify), a pedido del usuario: la versión con el estilo de marca "se veía muy IA". Ahí se usa la letra del sistema (`-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial`), neutros (#121212, #707070, #dedede, #f5f5f5), bordes de 1px, precios con centavos y el ciruela solo en el botón principal. Fuera de `.shop` todo lo anterior sigue vigente.
