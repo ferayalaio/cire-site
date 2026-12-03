@@ -64,6 +64,7 @@ export function fotoProducto(slug: string, opcion?: string): string {
 export interface CatalogoTienda {
   generado: string
   activa: boolean
+  permitirAnticipo: boolean
   anticipo: number
   msiMaximo: number
   vigenciaMeses: number
@@ -111,6 +112,7 @@ export function catalogoTienda(): CatalogoTienda {
   return {
     generado: new Date().toISOString(),
     activa: TIENDA.activa,
+    permitirAnticipo: TIENDA.permitirAnticipo,
     anticipo: TIENDA.anticipo,
     msiMaximo: TIENDA.msiMaximo,
     vigenciaMeses: TIENDA.vigenciaMeses,
@@ -175,7 +177,7 @@ export function calcularPedido(
     return p ? [{ slug: item.slug, nombre: nombreItem(item, cat), precio: p.precio }] : []
   })
   const total = lineas.reduce((s, l) => s + l.precio, 0)
-  const cobrarHoy = modalidad === 'anticipo' ? Math.min(cat.anticipo, total) : total
+  const cobrarHoy = modalidad === 'anticipo' && cat.permitirAnticipo ? Math.min(cat.anticipo, total) : total
   const enCarrito = new Set(items.map((i) => i.slug))
   const regalo =
     cat.regalo.activo && lineas.length > 0 && regaloSlug && !enCarrito.has(regaloSlug)
@@ -212,7 +214,7 @@ function cargar(): Carrito {
         items: crudo.items.filter((i) => producto(i.slug)),
         regalo: typeof crudo.regalo === 'string' ? crudo.regalo : null,
         sucursal: typeof crudo.sucursal === 'string' ? crudo.sucursal : null,
-        modalidad: crudo.modalidad === 'anticipo' ? 'anticipo' : 'completo',
+        modalidad: crudo.modalidad === 'anticipo' && CATALOGO.permitirAnticipo ? 'anticipo' : 'completo',
       }
     }
   } catch {

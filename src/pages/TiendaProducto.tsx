@@ -199,9 +199,13 @@ export function TiendaProducto() {
               </Fila>
               <Fila icono={ICONO.pasos} titulo="Cómo funciona tu compra">
                 <ol className="list-decimal space-y-1 pl-4">
-                  <li>Pagas en línea, completo o con un anticipo de {dinero(CATALOGO.anticipo)}.</li>
+                  <li>
+                    {CATALOGO.permitirAnticipo
+                      ? `Pagas en línea, completo o con un anticipo de ${dinero(CATALOGO.anticipo)}.`
+                      : `Pagas tu paquete completo en línea${CATALOGO.msiMaximo > 1 ? `, hasta en ${CATALOGO.msiMaximo} meses sin intereses` : ''}.`}
+                  </li>
                   <li>Recibes tu número de pedido.</li>
-                  <li>Nos escribes por WhatsApp y agendamos tu primera sesión en tu sucursal.</li>
+                  <li>Eliges el día y la hora de tu primera sesión en la agenda de tu sucursal, con tus datos ya llenos.</li>
                 </ol>
               </Fila>
               <Fila icono={ICONO.devolucion} titulo="Devoluciones">

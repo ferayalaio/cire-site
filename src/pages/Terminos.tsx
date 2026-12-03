@@ -39,10 +39,12 @@ export function Terminos() {
         <section>
           <h2>2. Formas de pago</h2>
           <p>
-            El pago se procesa a través de Mercado Pago. Puedes pagar el paquete completo, con meses sin intereses hasta{' '}
-            {CATALOGO.msiMaximo} meses en tarjetas participantes, o apartarlo con un anticipo de ${anticipo} MXN y pagar el
-            resto en la sucursal antes o durante tu primera sesión. El precio que pagaste en línea se respeta aunque después
-            cambien las tarifas.
+            El pago se procesa a través de Mercado Pago. Pagas el paquete completo, con meses sin intereses hasta{' '}
+            {CATALOGO.msiMaximo} meses en tarjetas participantes
+            {CATALOGO.permitirAnticipo
+              ? `, o lo apartas con un anticipo de $${anticipo} MXN y pagas el resto en la sucursal antes o durante tu primera sesión`
+              : ''}
+            . El precio que pagaste en línea se respeta aunque después cambien las tarifas.
           </p>
         </section>
         <section>
@@ -76,7 +78,7 @@ export function Terminos() {
               siempre que no hayas tomado ninguna sesión.
             </li>
             <li>Una vez iniciado el tratamiento, no hay devolución de las sesiones tomadas.</li>
-            <li>El anticipo se aplica al precio del paquete y sigue las mismas reglas de cancelación.</li>
+            {CATALOGO.permitirAnticipo && <li>El anticipo se aplica al precio del paquete y sigue las mismas reglas de cancelación.</li>}
             <li>
               Las devoluciones se hacen al mismo medio de pago, a través de Mercado Pago, en un plazo de hasta 10 días
               hábiles desde que se aprueban.

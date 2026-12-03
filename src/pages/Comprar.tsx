@@ -316,6 +316,7 @@ export function Comprar() {
             </Seccion>
           )}
 
+          {CATALOGO.permitirAnticipo && (
           <Seccion titulo="¿Cuánto quieres pagar hoy?">
             <Opciones
               nombre="Monto a pagar hoy"
@@ -337,6 +338,7 @@ export function Comprar() {
               onCambio={(v) => carrito.actualizar({ modalidad: v })}
             />
           </Seccion>
+          )}
 
           <Seccion titulo="Pago" nota="Todas las transacciones son seguras y están encriptadas.">
             <Opciones
@@ -346,6 +348,7 @@ export function Comprar() {
                 {
                   valor: 'mercadopago',
                   titulo: 'Mercado Pago',
+                  detalle: CATALOGO.msiMaximo > 1 ? `Hasta ${CATALOGO.msiMaximo} meses sin intereses con tarjeta de crédito` : undefined,
                   derecha: <Insignias />,
                   extra: (
                     <div className="border-t border-[#dedede] bg-[#f5f5f5] px-6 py-6 text-center text-[14px]">

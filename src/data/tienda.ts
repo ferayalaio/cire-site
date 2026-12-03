@@ -7,7 +7,7 @@
  * vigente), calculados por lib/precios.ts igual que en las páginas.
  *
  * VALORES PROVISIONALES — pendientes de que la dueña los confirme:
- * - `anticipo`: $500 es un ejemplo.
+ * - `anticipo`: $500 es un ejemplo (y hoy está apagado, ver `permitirAnticipo`).
  * - `regalo.zonas`: zonas chicas (≤ $1,800 hoy) como propuesta.
  * - `vigenciaMeses`: 18 meses como propuesta.
  */
@@ -21,7 +21,15 @@ export const TIENDA = editableObjeto('tienda', {
    */
   activa: false,
 
-  /** Monto fijo del anticipo en MXN. El resto se paga en sucursal. */
+  /**
+   * Apartar con anticipo y pagar el resto en sucursal. Apagado (dic/26): en
+   * línea se paga el paquete completo. Con anticipo la cita quedaba "pagada"
+   * en la agenda aunque faltara el resto, y las devoluciones parciales se
+   * complican. Para volver a ofrecerlo: `true` y ajustar `anticipo`.
+   */
+  permitirAnticipo: false,
+
+  /** Monto fijo del anticipo en MXN (solo con `permitirAnticipo`). */
   anticipo: 500,
 
   /** Máximo de meses sin intereses en pago completo (el negocio paga la comisión). */

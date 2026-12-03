@@ -12,6 +12,8 @@ import { createHmac, randomBytes } from 'node:crypto'
 
 export interface Catalogo {
   activa: boolean
+  /** Ausente en catálogos viejos: se toma como apagado. */
+  permitirAnticipo?: boolean
   anticipo: number
   msiMaximo: number
   vigenciaMeses: number
@@ -79,6 +81,7 @@ export function validar(cuerpo: unknown, cat: Catalogo): PedidoValidado | string
 
   const sucursal = cat.sucursales.find((x) => x.slug === s.sucursal)
   if (!sucursal) return 'Elige tu sucursal.'
+  if (s.modalidad === 'anticipo' && cat.permitirAnticipo !== true) return 'En línea solo se puede pagar el paquete completo. Recarga la página.'
   const modalidad = s.modalidad === 'anticipo' ? 'anticipo' : 'completo'
 
   const enCarrito = new Set(lineas.map((l) => l.slug))
