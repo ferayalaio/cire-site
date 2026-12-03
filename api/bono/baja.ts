@@ -42,7 +42,9 @@ function leer(url: URL): { correo: string; firma: string } | null {
   }
 }
 
-const ENLACE_INVALIDO = pagina(
+// Función y no constante: el cuerpo de una Response solo se puede leer una vez.
+const enlaceInvalido = () =>
+  pagina(
   'Enlace no válido',
   '<h1>{titulo}</h1><p>Este enlace no funciona o está incompleto. Si quieres dejar de recibir promociones, escríbenos por WhatsApp y lo hacemos por ti.</p><a class="btn" href="https://ciredepilacion.com">Ir a ciredepilacion.com</a>',
   400,
@@ -51,18 +53,18 @@ const ENLACE_INVALIDO = pagina(
 export function GET(request: Request) {
   const url = new URL(request.url)
   const datos = leer(url)
-  if (!datos) return ENLACE_INVALIDO
+  if (!datos) return enlaceInvalido()
   const accion = `/api/bono/baja?${new URLSearchParams({ c: datos.correo, f: datos.firma }).toString()}`
   return pagina(
     'Dejar de recibir promociones',
-    `<h1>{titulo}</h1><p>Ya no te mandaremos promociones a <strong>${datos.correo.replace(/[<>&"]/g, '')}</strong>. Si tienes un bono vigente, lo puedes seguir usando.</p>
-<form method="post" action="${accion}"><button type="submit">Confirmar</button></form>`,
+    `<h1>{titulo}</h1><p>¿Quieres dejar de recibir promociones en <strong>${datos.correo.replace(/[<>&"]/g, '')}</strong>? Si tienes un bono vigente, lo puedes seguir usando.</p>
+<form method="post" action="${accion}"><button type="submit">Sí, darme de baja</button></form>`,
   )
 }
 
 export async function POST(request: Request) {
   const datos = leer(new URL(request.url))
-  if (!datos) return ENLACE_INVALIDO
+  if (!datos) return enlaceInvalido()
   try {
     await actualizarContacto(datos.correo, { unsubscribed: true })
   } catch (e) {
