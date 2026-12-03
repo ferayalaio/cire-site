@@ -9,6 +9,8 @@
  * dos lados.
  */
 import { createHmac, randomBytes } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 export interface Catalogo {
   activa: boolean
@@ -25,14 +27,24 @@ export interface Catalogo {
 
 let cache: { url: string; datos: Catalogo; hasta: number } | null = null
 
+/*
+ * Primero se lee el archivo que dejó el build en este mismo deploy
+ * (vercel.json lo incluye en las funciones de la tienda con `includeFiles`).
+ * Pedirlo por web a la propia página es el respaldo: en previews con
+ * Deployment Protection esa petición rebota sin el bypass.
+ */
 export async function leerCatalogo(origen: string): Promise<Catalogo> {
   const url = `${origen}/tienda/catalogo.json`
-  if (cache && cache.url === url && cache.hasta > Date.now()) return cache.datos
-  // En previews con Deployment Protection, el propio servidor necesita el bypass para leer el archivo.
-  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
-  const r = await fetch(url, { cache: 'no-store', headers: bypass ? { 'x-vercel-protection-bypass': bypass } : {} })
-  if (!r.ok) throw new Error(`No se pudo leer el catálogo (${r.status}).`)
-  const datos = (await r.json()) as Catalogo
+  if (cache && cache.hasta > Date.now()) return cache.datos
+  let datos: Catalogo | null = null
+  try {
+    datos = JSON.parse(await readFile(join(process.cwd(), 'dist', 'tienda', 'catalogo.json'), 'utf8')) as Catalogo
+  } catch {
+    const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+    const r = await fetch(url, { cache: 'no-store', headers: bypass ? { 'x-vercel-protection-bypass': bypass } : {} })
+    if (!r.ok) throw new Error(`No se pudo leer el catálogo (${r.status}).`)
+    datos = (await r.json()) as Catalogo
+  }
   cache = { url, datos, hasta: Date.now() + 5 * 60 * 1000 }
   return datos
 }

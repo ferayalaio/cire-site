@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
+  "functions": {
+    "api/tienda/*.ts": {
+      "includeFiles": "dist/tienda/catalogo.json"
+    }
+  },
   "trailingSlash": false,
   "rewrites": [
     {
