@@ -14,6 +14,7 @@ import { NIVELES_BIKINI, ZONAS } from '../data/precios'
 import { SUCURSALES } from '../data/sucursales'
 import { TIENDA } from '../data/tienda'
 import { precioZona } from './precios'
+import { AGENDAR_URL, slugAgenda } from './site'
 
 /* -------------------------------------------------------------------------- */
 /* Catálogo                                                                   */
@@ -313,6 +314,7 @@ export interface UltimaCompra {
   pedido: Pedido
   items: ItemCarrito[]
   correo: string
+  telefono: string
   sucursal: string
   modalidad: Modalidad
   nombre: string
@@ -369,4 +371,48 @@ export function useCajonAbierto(): boolean {
     () => cajonAbierto,
     () => false,
   )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Agendar después de comprar                                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface DatosAgenda {
+  /** Slug de la sucursal en la agenda (`valle`, no `del-valle`). */
+  sucursal: string
+  nombre: string
+  telefono: string
+  zonas: string
+  regalo?: string
+  /** Firma del servidor: con ella la agenda crea la cita como pagada. */
+  vence?: number
+  firma?: string
+}
+
+/**
+ * /agendar/<sucursal> de cire-sistema con los datos de la compra, para que
+ * la clienta solo elija día y hora. Sin firma, la agenda llena los datos pero
+ * trata la cita como una reserva normal (con anticipo).
+ */
+export function urlAgendaCompra(folio: string, d: DatosAgenda): string {
+  const q = new URLSearchParams({ nombre: d.nombre, tel: d.telefono, zonas: d.zonas, folio })
+  if (d.regalo) q.set('regalo', d.regalo)
+  if (d.vence && d.firma) {
+    q.set('vence', String(d.vence))
+    q.set('firma', d.firma)
+  }
+  return `${AGENDAR_URL}/${d.sucursal}?${q.toString()}`
+}
+
+/** Datos para la agenda armados en el navegador (modo demostración: sin firma). */
+export function datosAgendaLocales(c: UltimaCompra): DatosAgenda | null {
+  const sucursal = slugAgenda(c.sucursal)
+  if (!sucursal) return null
+  return {
+    sucursal,
+    nombre: c.nombre,
+    telefono: c.telefono,
+    zonas: c.pedido.lineas.map((l) => l.nombre).join(', '),
+    regalo: c.pedido.regalo?.nombre,
+  }
 }

@@ -224,6 +224,7 @@ export function Comprar() {
       modalidad: c.modalidad,
       nombre: nombre.trim(),
       correo: correo.trim(),
+      telefono: tel,
       demo: Boolean(respuesta.demo),
     })
     trackInitiateCheckout({

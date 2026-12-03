@@ -6,8 +6,8 @@ import { ResumenPedido } from '../components/tienda/ResumenPedido'
 import { ENLACE, GRIS, dinero } from '../components/tienda/estilo'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { trackPurchase } from '../lib/analytics'
-import { CATALOGO, carrito, leerUltimaCompra, nombreSucursalTienda } from '../lib/tienda'
-import type { UltimaCompra } from '../lib/tienda'
+import { CATALOGO, carrito, datosAgendaLocales, leerUltimaCompra, nombreSucursalTienda, urlAgendaCompra } from '../lib/tienda'
+import type { DatosAgenda, UltimaCompra } from '../lib/tienda'
 import { buildCompraWhatsAppUrl } from '../lib/whatsapp'
 
 /*
@@ -84,6 +84,8 @@ export function CompraConfirmada() {
   const demo = params.get('demo') === '1'
   const [compra] = useState(() => leerUltimaCompra(folio))
   const [estado, setEstado] = useState<Estado>(demo ? 'aprobado' : 'cargando')
+  // Datos para la agenda: del servidor (confirmados con Mercado Pago y firmados) o, en demostración, del navegador.
+  const [agenda, setAgenda] = useState<DatosAgenda | null>(() => (demo && compra ? datosAgendaLocales(compra) : null))
 
   useEffect(() => {
     if (demo) {
@@ -108,6 +110,12 @@ export function CompraConfirmada() {
         setEstado(e)
         if (e === 'aprobado' || e === 'pendiente') carrito.vaciar()
         if (e === 'aprobado' && compra) medirUnaVez(compra)
+        if (e === 'aprobado') {
+          fetch(`/api/tienda/agenda?folio=${encodeURIComponent(folio)}&payment_id=${encodeURIComponent(pagoId)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d: DatosAgenda | null) => vivo && setAgenda(d ?? (compra ? datosAgendaLocales(compra) : null)))
+            .catch(() => vivo && compra && setAgenda(datosAgendaLocales(compra)))
+        }
       })
       .catch(() => vivo && setEstado('desconocido'))
     return () => {
@@ -118,6 +126,7 @@ export function CompraConfirmada() {
   const zonas = compra ? compra.pedido.lineas.map((l) => l.nombre).join(' y ') : 'mi paquete'
   const sucursal = compra ? nombreSucursalTienda(compra.sucursal) : 'mi sucursal'
   const whatsapp = folio ? buildCompraWhatsAppUrl(folio, zonas, sucursal) : null
+  const urlAgenda = folio && agenda ? urlAgendaCompra(folio, agenda) : null
   const primerNombre = compra?.nombre.split(' ')[0]
 
   const titulo =
@@ -157,18 +166,36 @@ export function CompraConfirmada() {
             <Caja>
               <h2 className="text-[18px] font-semibold">Tu compra está confirmada</h2>
               <p className="mt-1.5 text-[14px] text-[#707070]">
-                {compra?.correo ? `Mercado Pago te mandó el comprobante a ${compra.correo}. ` : ''}
-                Siguiente paso: escríbenos con tu folio y te damos los horarios disponibles en tu sucursal.
+                {!demo && compra?.correo ? `Mercado Pago te mandó el comprobante a ${compra.correo}. ` : ''}
+                Siguiente paso: elige el día y la hora de tu primera sesión en {sucursal}. Tus datos ya están llenos.
               </p>
-              {whatsapp && (
+              {urlAgenda ? (
                 <a
-                  href={whatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center rounded-[5px] bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900"
+                  href={urlAgenda}
+                  className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-[5px] bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900"
                 >
-                  Agendar mi primera sesión por WhatsApp
+                  <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <rect x="4" y="5.5" width="16" height="14.5" rx="2" />
+                    <path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5" strokeLinecap="round" />
+                  </svg>
+                  Agendar mi primera cita
                 </a>
+              ) : (
+                <p className="mt-4 text-[14px] text-[#707070]">Preparando tu enlace para agendar…</p>
+              )}
+              {demo && urlAgenda && (
+                <p className="mt-3 rounded-[5px] border border-[#e0b252] bg-[#fff8e5] px-3 py-2 text-[13px]">
+                  Demostración: este botón abre la agenda real de la sucursal. Puedes ver tus datos llenos, pero no termines la reserva o
+                  se creará una cita de verdad.
+                </p>
+              )}
+              {whatsapp && (
+                <p className="mt-3 text-center text-[14px]">
+                  ¿Prefieres que te ayudemos?{' '}
+                  <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={ENLACE}>
+                    Escríbenos por WhatsApp
+                  </a>
+                </p>
               )}
             </Caja>
           )}

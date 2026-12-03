@@ -8,7 +8,7 @@
  * `calcularPedido` en src/lib/tienda.ts: si cambia una regla, cambia en los
  * dos lados.
  */
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 
 export interface Catalogo {
   activa: boolean
@@ -126,4 +126,33 @@ export function nuevoFolio(): string {
  */
 export async function avisarVenta(datos: Record<string, unknown>): Promise<void> {
   console.log('[venta]', JSON.stringify(datos))
+}
+
+/*
+ * Enlace a la agenda después de pagar (dic/26). La agenda (cire-sistema,
+ * función agenda-publica) acepta nombre, celular y folio en la URL para
+ * llenar los datos. Para crear la cita como PAGADA (💰, sin pedir anticipo)
+ * exige además una firma HMAC con el secreto compartido TIENDA_AGENDA_SECRET,
+ * que solo se genera aquí después de confirmar el pago con Mercado Pago.
+ * El mensaje firmado es `folio|celular|sucursal|vence`; la agenda arma el
+ * mismo y compara.
+ */
+const SUCURSAL_AGENDA: Record<string, string> = {
+  polanco: 'polanco',
+  'del-valle': 'valle',
+  coapa: 'coapa',
+  oriente: 'oriente',
+  metepec: 'metepec',
+}
+
+export function slugAgenda(sucursal: string): string | null {
+  return SUCURSAL_AGENDA[sucursal] ?? null
+}
+
+export function firmarAgenda(folio: string, telefono: string, sucursalAgenda: string): { vence: number; firma: string } | null {
+  const secreto = process.env.TIENDA_AGENDA_SECRET?.trim()
+  if (!secreto) return null
+  const vence = Math.floor(Date.now() / 1000) + 60 * 24 * 3600 // 60 días para agendar
+  const firma = createHmac('sha256', secreto).update(`${folio}|${telefono}|${sucursalAgenda}|${vence}`).digest('hex')
+  return { vence, firma }
 }
