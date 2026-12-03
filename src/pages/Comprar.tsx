@@ -9,6 +9,7 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { trackInitiateCheckout } from '../lib/analytics'
 import { getLastSucursal } from '../lib/sucursal-context'
 import { CATALOGO, calcularPedido, carrito, guardarUltimaCompra, useCarrito } from '../lib/tienda'
+import type { DatosAgenda } from '../lib/tienda'
 
 /*
  * /comprar (dic/26): checkout como el de Shopify. Sin menú ni pie (ver
@@ -198,7 +199,7 @@ export function Comprar() {
       empresa: trampa,
     }
     const folioDev = () => `CIRE-DEV${Date.now().toString(36).slice(-4).toUpperCase()}`
-    let respuesta: { url?: string; folio?: string; demo?: boolean; error?: string }
+    let respuesta: { url?: string; folio?: string; demo?: boolean; error?: string; agenda?: DatosAgenda }
     try {
       const r = await fetch('/api/tienda/checkout', {
         method: 'POST',
@@ -226,6 +227,7 @@ export function Comprar() {
       correo: correo.trim(),
       telefono: tel,
       demo: Boolean(respuesta.demo),
+      ...(respuesta.agenda ? { agenda: respuesta.agenda } : {}),
     })
     trackInitiateCheckout({
       items: pedido.lineas.map((l) => ({ sku: l.slug, nombre: l.nombre, precio: l.precio })),

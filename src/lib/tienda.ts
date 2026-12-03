@@ -321,6 +321,8 @@ export interface UltimaCompra {
   modalidad: Modalidad
   nombre: string
   demo: boolean
+  /** Modo de prueba: enlace a la agenda firmado por el servidor (ver api/tienda/checkout.ts). */
+  agenda?: DatosAgenda
 }
 
 const CLAVE_ULTIMA = 'cire_ultima_compra'

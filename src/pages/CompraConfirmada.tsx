@@ -85,7 +85,7 @@ export function CompraConfirmada() {
   const [compra] = useState(() => leerUltimaCompra(folio))
   const [estado, setEstado] = useState<Estado>(demo ? 'aprobado' : 'cargando')
   // Datos para la agenda: del servidor (confirmados con Mercado Pago y firmados) o, en demostración, del navegador.
-  const [agenda, setAgenda] = useState<DatosAgenda | null>(() => (demo && compra ? datosAgendaLocales(compra) : null))
+  const [agenda, setAgenda] = useState<DatosAgenda | null>(() => (demo && compra ? (compra.agenda ?? datosAgendaLocales(compra)) : null))
 
   useEffect(() => {
     if (demo) {
@@ -185,8 +185,9 @@ export function CompraConfirmada() {
               )}
               {demo && urlAgenda && (
                 <p className="mt-3 rounded-[5px] border border-[#e0b252] bg-[#fff8e5] px-3 py-2 text-[13px]">
-                  Demostración: este botón abre la agenda real de la sucursal. Puedes ver tus datos llenos, pero no termines la reserva o
-                  se creará una cita de verdad.
+                  {agenda?.firma
+                    ? 'Prueba: al reservar se crea una cita real 💰 en el calendario de la sucursal y se manda el aviso de venta al equipo. Bórrala después.'
+                    : 'Demostración: este botón abre la agenda real de la sucursal. Puedes ver tus datos llenos, pero no termines la reserva o se creará una cita de verdad.'}
                 </p>
               )}
               {whatsapp && (

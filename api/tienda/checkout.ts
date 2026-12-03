@@ -7,7 +7,7 @@
  */
 import { error, json, leerJson } from '../_lib/http.js'
 import { crearPreferencia, tokenMercadoPago } from '../_lib/mercadopago.js'
-import { leerCatalogo, nuevoFolio, pesos, validar } from '../_lib/tienda.js'
+import { firmarAgenda, leerCatalogo, nuevoFolio, pesos, slugAgenda, validar } from '../_lib/tienda.js'
 
 export async function POST(request: Request) {
   // Un formulario de otro sitio no puede mandar JSON sin preflight.
@@ -32,6 +32,30 @@ export async function POST(request: Request) {
 
   if (!tokenMercadoPago()) {
     console.log('[tienda] demo', folio, JSON.stringify({ ...pedido, cliente: '(oculto)' }))
+    /*
+     * Modo de prueba (TIENDA_PRUEBAS=1, solo en previews de Vercel): sin cobrar,
+     * la compra sale con el enlace a la agenda FIRMADO, para probar de punta a
+     * punta la cita 💰 y los avisos al equipo. La forma de pago dice "Prueba
+     * (sin cobro)" en el calendario y en los mensajes. Nunca en producción.
+     */
+    const sucursalAgenda = slugAgenda(pedido.sucursal.slug)
+    if (process.env.TIENDA_PRUEBAS === '1' && process.env.VERCEL_ENV !== 'production' && sucursalAgenda) {
+      const venta = {
+        zonas: pedido.lineas.map((l) => `${l.nombre} (${pesos(l.precio)})`).join(', '),
+        regalo: pedido.regalo?.nombre ?? '',
+        total: pesos(pedido.cobrarHoy),
+        pago: 'Prueba (sin cobro)',
+      }
+      const firma = firmarAgenda(folio, pedido.cliente.telefono, sucursalAgenda, venta)
+      if (firma) {
+        console.log('[tienda] prueba firmada', folio)
+        return json({
+          folio,
+          demo: true,
+          agenda: { sucursal: sucursalAgenda, nombre: pedido.cliente.nombre, telefono: pedido.cliente.telefono, ...venta, ...firma },
+        })
+      }
+    }
     return json({ folio, demo: true })
   }
 
