@@ -70,6 +70,8 @@ export async function POST(request: Request) {
         restante: pedido.restante,
         cliente_nombre: pedido.cliente.nombre,
         cliente_telefono: pedido.cliente.telefono,
+        cliente_correo: pedido.cliente.correo,
+        acepta_promociones: cuerpo.promociones === true,
       },
     })
     console.log('[tienda] preferencia', folio, pref.id)

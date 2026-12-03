@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { PageHeading } from '../components/PageShell'
+import { LogoCheckout } from '../components/tienda/LogoCheckout'
+import { ResumenPedido } from '../components/tienda/ResumenPedido'
 import { formatPrecio } from '../data/precios'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { trackPurchase } from '../lib/analytics'
@@ -9,11 +11,11 @@ import type { UltimaCompra } from '../lib/tienda'
 import { buildCompraWhatsAppUrl } from '../lib/whatsapp'
 
 /*
- * /comprar/confirmacion (dic/26). Mercado Pago regresa acá con
- * `?folio=…&payment_id=…&status=…`. El estado que se muestra NO es el de la
- * URL (se puede editar a mano): se pregunta a la API, que lo consulta en
- * Mercado Pago. El aviso al equipo lo manda el webhook, no esta página, así
- * que llega aunque la clienta cierre la pestaña antes de volver.
+ * /comprar/confirmacion (dic/26), la página de "Gracias" de Shopify. Mercado
+ * Pago regresa acá con `?folio=…&payment_id=…&status=…`. El estado que se
+ * muestra NO es el de la URL (se puede editar a mano): se pregunta a la API,
+ * que lo consulta en Mercado Pago. El aviso al equipo lo manda el webhook, no
+ * esta página, así que llega aunque la clienta cierre la pestaña.
  */
 
 type Estado = 'cargando' | 'aprobado' | 'pendiente' | 'rechazado' | 'desconocido'
@@ -38,8 +40,44 @@ function medirUnaVez(compra: UltimaCompra) {
   })
 }
 
+function Caja({ children }: { children: ReactNode }) {
+  return <div className="mt-5 rounded-card border border-black/15 bg-white p-5">{children}</div>
+}
+
+function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-[14px] font-semibold text-ink">{titulo}</dt>
+      <dd className="mt-0.5 text-[14px] text-neutral-700">{children}</dd>
+    </div>
+  )
+}
+
+function Icono({ estado }: { estado: Estado }) {
+  const ok = estado === 'aprobado'
+  const mal = estado === 'rechazado'
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 ${
+        ok ? 'border-morado-700 text-morado-700' : mal ? 'border-blush-600 text-blush-600' : 'border-neutral-400 text-neutral-500'
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
+        {ok ? (
+          <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        ) : mal ? (
+          <path d="M7 7l10 10M17 7 7 17" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        ) : (
+          <path d="M12 7v5.5l3.5 2" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        )}
+      </svg>
+    </span>
+  )
+}
+
 export function CompraConfirmada() {
-  useDocumentMeta({ title: 'Tu compra', description: 'Confirmación de tu compra en línea.', noindex: true })
+  useDocumentMeta({ title: 'Gracias por tu compra', description: 'Confirmación de tu compra en línea.', noindex: true })
   const [params] = useSearchParams()
   const folio = params.get('folio') ?? params.get('external_reference')
   const pagoId = params.get('payment_id') ?? params.get('collection_id')
@@ -80,10 +118,11 @@ export function CompraConfirmada() {
   const zonas = compra ? compra.pedido.lineas.map((l) => l.nombre).join(' y ') : 'mi paquete'
   const sucursal = compra ? nombreSucursalTienda(compra.sucursal) : 'mi sucursal'
   const whatsapp = folio ? buildCompraWhatsAppUrl(folio, zonas, sucursal) : null
+  const primerNombre = compra?.nombre.split(' ')[0]
 
   const titulo =
     estado === 'aprobado'
-      ? '¡Compra confirmada!'
+      ? `¡Gracias${primerNombre ? `, ${primerNombre}` : ''}!`
       : estado === 'pendiente'
         ? 'Tu pago está en proceso'
         : estado === 'rechazado'
@@ -92,94 +131,129 @@ export function CompraConfirmada() {
             ? 'Confirmando tu pago…'
             : 'Estamos revisando tu pago'
 
+  const conPedido = compra && (estado === 'aprobado' || estado === 'pendiente')
+
   return (
-    <main className="mx-auto max-w-3xl px-6 pt-[calc(8rem+var(--anuncio-h,0px))] pb-24 sm:px-10">
-      {demo && (
-        <p className="mb-6 inline-block rounded-full bg-lila px-4 py-1.5 text-[14px] font-semibold text-ciruela">
-          Modo demostración: no se cobró nada
-        </p>
-      )}
-      <PageHeading>{titulo}</PageHeading>
+    <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <main className="px-6 pt-6 pb-16 lg:border-r lg:border-linea lg:px-12 lg:pt-10">
+        <div className="mx-auto max-w-xl lg:mr-0 lg:ml-auto">
+          <LogoCheckout />
 
-      {folio && (
-        <p className="mt-4 text-[17px] text-neutral-700">
-          Folio <span className="font-semibold tracking-wide text-ink">{folio}</span>
-        </p>
-      )}
+          {demo && (
+            <p className="mt-8 inline-block rounded-full bg-lila px-4 py-1.5 text-[13px] font-semibold text-ciruela">
+              Modo demostración: no se cobró nada
+            </p>
+          )}
 
-      {estado === 'pendiente' && (
-        <p className="mt-5 max-w-[60ch] text-[17px] text-neutral-700">
-          Si pagaste en OXXO o por transferencia, Mercado Pago puede tardar en confirmarlo. Te avisamos por WhatsApp en cuanto se acredite.
-        </p>
-      )}
-      {estado === 'rechazado' && (
-        <>
-          <p className="mt-5 max-w-[60ch] text-[17px] text-neutral-700">
-            No se hizo ningún cargo. Tu carrito sigue guardado para que lo intentes de nuevo, con otra tarjeta u otro método.
-          </p>
-          <Link to="/comprar" className="mt-8 inline-flex min-h-12 items-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
-            Volver a intentar
-          </Link>
-        </>
-      )}
-      {estado === 'desconocido' && (
-        <p className="mt-5 max-w-[60ch] text-[17px] text-neutral-700">
-          No pudimos confirmar tu pago desde aquí. Si ya te llegó el correo de Mercado Pago, tu compra está registrada: escríbenos con tu folio.
-        </p>
-      )}
-
-      {compra && (estado === 'aprobado' || estado === 'pendiente') && (
-        <div className="mt-10 rounded-card bg-rosa-satin p-6">
-          <ul className="space-y-2 text-[15px]">
-            {compra.pedido.lineas.map((l, i) => (
-              <li key={l.slug + i} className="flex justify-between gap-4">
-                <span className="text-ink">{l.nombre}</span>
-                <span className="tabular-nums text-ink">{$(l.precio)}</span>
-              </li>
-            ))}
-            {compra.pedido.regalo && (
-              <li className="flex justify-between gap-4">
-                <span className="text-ink">
-                  {compra.pedido.regalo.nombre} <span className="font-semibold text-magenta">de regalo</span>
-                </span>
-                <span className="text-magenta">$0</span>
-              </li>
-            )}
-          </ul>
-          <dl className="mt-4 space-y-1.5 border-t border-ink/10 pt-4 text-[15px]">
-            <div className="flex justify-between">
-              <dt className="text-neutral-700">Sucursal</dt>
-              <dd className="text-ink">{sucursal}</dd>
+          <div className="mt-8 flex items-center gap-4">
+            <Icono estado={estado} />
+            <div>
+              {folio && <p className="text-[14px] text-neutral-600">Pedido {folio}</p>}
+              <h1 className="text-[28px] leading-tight text-ink">{titulo}</h1>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-neutral-700">{compra.modalidad === 'anticipo' ? 'Anticipo pagado' : 'Pagado'}</dt>
-              <dd className="font-semibold tabular-nums text-ink">{$(compra.pedido.cobrarHoy)}</dd>
-            </div>
-            {compra.pedido.restante > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-neutral-700">Pagas en tu primera sesión</dt>
-                <dd className="tabular-nums text-ink">{$(compra.pedido.restante)}</dd>
-              </div>
-            )}
-          </dl>
-          <p className="mt-4 text-[14px] text-neutral-600">Tu paquete tiene vigencia de {CATALOGO.vigenciaMeses} meses a partir de hoy.</p>
-        </div>
-      )}
+          </div>
 
-      {whatsapp && (estado === 'aprobado' || estado === 'pendiente' || estado === 'desconocido') && (
-        <div className="mt-10">
-          <h2 className="text-[22px] text-ink">{estado === 'aprobado' ? 'Siguiente paso: agenda tu primera sesión' : 'Escríbenos con tu folio'}</h2>
-          <p className="mt-2 text-[16px] text-neutral-700">Mándanos tu folio por WhatsApp y te damos los horarios disponibles en tu sucursal.</p>
-          <a
-            href={whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 inline-flex min-h-12 items-center justify-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900"
-          >
-            Agendar por WhatsApp
-          </a>
+          {estado === 'aprobado' && (
+            <Caja>
+              <h2 className="text-[18px] text-ink">Tu compra está confirmada</h2>
+              <p className="mt-1.5 text-[15px] text-neutral-700">
+                {compra?.correo ? `Mercado Pago te mandó el comprobante a ${compra.correo}. ` : ''}
+                Siguiente paso: escríbenos con tu folio y te damos los horarios disponibles en tu sucursal.
+              </p>
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900 sm:w-auto"
+                >
+                  Agendar mi primera sesión por WhatsApp
+                </a>
+              )}
+            </Caja>
+          )}
+
+          {estado === 'pendiente' && (
+            <Caja>
+              <h2 className="text-[18px] text-ink">Esperando la confirmación de tu pago</h2>
+              <p className="mt-1.5 text-[15px] text-neutral-700">
+                Si pagaste en OXXO o por transferencia, Mercado Pago puede tardar en confirmarlo. Te avisamos por WhatsApp en cuanto se acredite.
+              </p>
+            </Caja>
+          )}
+
+          {estado === 'rechazado' && (
+            <Caja>
+              <p className="text-[15px] text-neutral-700">
+                No se hizo ningún cargo. Tu carrito sigue guardado para que lo intentes de nuevo, con otra tarjeta u otro método.
+              </p>
+              <Link to="/comprar" className="mt-4 inline-flex min-h-12 items-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
+                Volver a intentar
+              </Link>
+            </Caja>
+          )}
+
+          {estado === 'desconocido' && (
+            <Caja>
+              <p className="text-[15px] text-neutral-700">
+                No pudimos confirmar tu pago desde aquí. Si ya te llegó el correo de Mercado Pago, tu compra está registrada: escríbenos con tu folio.
+              </p>
+              {whatsapp && (
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-12 items-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
+                  Escribir por WhatsApp
+                </a>
+              )}
+            </Caja>
+          )}
+
+          {conPedido && (
+            <Caja>
+              <h2 className="text-[18px] text-ink">Datos del pedido</h2>
+              <dl className="mt-4 grid gap-5 sm:grid-cols-2">
+                <Dato titulo="Contacto">
+                  {compra.nombre}
+                  {compra.correo && <span className="block">{compra.correo}</span>}
+                </Dato>
+                <Dato titulo="Sucursal">{sucursal}</Dato>
+                <Dato titulo="Forma de pago">
+                  {compra.modalidad === 'anticipo' ? 'Anticipo' : 'Pago completo'} · {$(compra.pedido.cobrarHoy)}
+                  {compra.pedido.restante > 0 && <span className="block">Pagas {$(compra.pedido.restante)} en tu primera sesión</span>}
+                </Dato>
+                <Dato titulo="Vigencia">{CATALOGO.vigenciaMeses} meses a partir de hoy</Dato>
+              </dl>
+            </Caja>
+          )}
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-linea pt-5 text-[14px]">
+            <span className="text-neutral-700">
+              ¿Necesitas ayuda?{' '}
+              {whatsapp && (
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">
+                  Escríbenos
+                </a>
+              )}
+            </span>
+            <Link to="/tienda" className="inline-flex min-h-11 items-center rounded-btn border border-ink/20 px-5 font-semibold text-ink hover:border-ink">
+              Seguir comprando
+            </Link>
+          </div>
+
+          {conPedido && (
+            <div className="mt-10 lg:hidden">
+              <h2 className="mb-4 text-[18px] text-ink">Resumen</h2>
+              <ResumenPedido pedido={compra.pedido} items={compra.items ?? []} modalidad={compra.modalidad} />
+            </div>
+          )}
         </div>
-      )}
-    </main>
+      </main>
+
+      <aside className="hidden bg-rosa-satin lg:block">
+        {conPedido && (
+          <div className="sticky top-0 max-w-md px-12 pt-24 pb-12">
+            <ResumenPedido pedido={compra.pedido} items={compra.items ?? []} modalidad={compra.modalidad} />
+          </div>
+        )}
+      </aside>
+    </div>
   )
 }

@@ -1,128 +1,96 @@
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { PageHeading } from '../components/PageShell'
+import { LogoCheckout } from '../components/tienda/LogoCheckout'
+import { ResumenPedido } from '../components/tienda/ResumenPedido'
 import { formatPrecio } from '../data/precios'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { trackInitiateCheckout } from '../lib/analytics'
 import { getLastSucursal } from '../lib/sucursal-context'
-import {
-  CATALOGO,
-  calcularPedido,
-  carrito,
-  guardarUltimaCompra,
-  producto,
-  useCarrito,
-} from '../lib/tienda'
-import type { Modalidad, Pedido } from '../lib/tienda'
+import { CATALOGO, cajon, calcularPedido, carrito, guardarUltimaCompra, useCarrito } from '../lib/tienda'
 
 /*
- * /comprar (dic/26): carrito y datos de pago en una sola pantalla. Al enviar,
- * la API arma el cobro en Mercado Pago con los precios del catálogo publicado
- * (nunca con los de esta pantalla) y la clienta se va a pagar allá. Sin
- * credenciales de Mercado Pago la API responde en modo demostración y se pasa
- * directo a la confirmación.
+ * /comprar (dic/26): checkout al estilo Shopify. Sin menú ni pie (ver
+ * Layout), formulario a la izquierda y resumen a la derecha; en celular el
+ * resumen se pliega arriba. Al enviar, la API arma el cobro en Mercado Pago
+ * con los precios del catálogo publicado, nunca con los de esta pantalla. Sin
+ * credenciales responde en modo demostración y se pasa a la confirmación.
  */
 
 const $ = (n: number) => formatPrecio(n) ?? ''
 
 const INPUT =
-  'mt-1.5 block w-full rounded-btn border border-linea bg-white px-4 py-3 text-[16px] text-ink placeholder:text-neutral-400 focus:border-magenta focus:outline-none focus:ring-2 focus:ring-magenta/20'
+  'block w-full rounded-btn border border-black/15 bg-white px-3.5 py-3 text-[16px] text-ink placeholder:text-neutral-500 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink'
 
-function Paso({ n, titulo, children, detalle }: { n: number; titulo: string; detalle?: ReactNode; children: ReactNode }) {
+function Seccion({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) {
   return (
-    <section className="border-t border-linea pt-8 first:border-t-0 first:pt-0" aria-labelledby={`paso-${n}`}>
-      <h2 id={`paso-${n}`} className="flex items-baseline gap-3 text-[22px] text-ink">
-        <span className="font-display text-[15px] font-medium text-magenta tabular-nums">0{n}</span>
-        {titulo}
-      </h2>
-      {detalle && <p className="mt-1.5 text-[15px] text-neutral-600">{detalle}</p>}
-      <div className="mt-5">{children}</div>
+    <section className="mt-9">
+      <h2 className="text-[21px] text-ink">{titulo}</h2>
+      {nota && <p className="mt-1 text-[14px] text-neutral-600">{nota}</p>}
+      <div className="mt-3.5">{children}</div>
     </section>
   )
 }
 
-function Opcion({
-  activa,
-  onClick,
-  children,
-  className = '',
+/** Lista de opciones apiladas en una caja, como los métodos de envío y pago de Shopify. */
+function GrupoOpciones<T extends string>({
+  nombre,
+  valor,
+  opciones,
+  onCambio,
 }: {
-  activa: boolean
-  onClick: () => void
-  children: ReactNode
-  className?: string
+  nombre: string
+  valor: T | null
+  opciones: { valor: T; titulo: string; detalle?: string; derecha?: string; extra?: ReactNode }[]
+  onCambio: (v: T) => void
 }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={activa}
-      onClick={onClick}
-      className={`rounded-card border text-left transition-colors ${
-        activa ? 'border-ink bg-rosa-satin ring-1 ring-ink' : 'border-linea bg-white hover:border-ink/40'
-      } ${className}`}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Resumen({ pedido, modalidad }: { pedido: Pedido; modalidad: Modalidad }) {
-  return (
-    <div className="rounded-card bg-rosa-satin p-6">
-      <h2 className="text-[18px] font-semibold text-ink" style={{ fontFamily: 'var(--font-sans)' }}>
-        Resumen
-      </h2>
-      <ul className="mt-4 space-y-2.5 text-[15px]">
-        {pedido.lineas.map((l, i) => (
-          <li key={l.slug + i} className="flex justify-between gap-4">
-            <span className="text-ink">{l.nombre}</span>
-            <span className="tabular-nums text-ink">{$(l.precio)}</span>
-          </li>
-        ))}
-        {pedido.regalo && (
-          <li className="flex justify-between gap-4">
-            <span className="text-ink">
-              {pedido.regalo.nombre} <span className="font-semibold text-magenta">de regalo</span>
-            </span>
-            <span className="tabular-nums">
-              <s className="text-neutral-500">{$(pedido.regalo.valor)}</s> <span className="text-magenta">$0</span>
-            </span>
-          </li>
-        )}
-      </ul>
-      <dl className="mt-5 space-y-2 border-t border-ink/10 pt-4 text-[15px]">
-        <div className="flex justify-between">
-          <dt className="text-neutral-700">Total del paquete</dt>
-          <dd className="tabular-nums text-ink">{$(pedido.total)}</dd>
-        </div>
-        {modalidad === 'anticipo' && (
-          <div className="flex justify-between">
-            <dt className="text-neutral-700">Pagas en sucursal</dt>
-            <dd className="tabular-nums text-ink">{$(pedido.restante)}</dd>
+    <div role="radiogroup" aria-label={nombre} className="overflow-hidden rounded-card border border-black/15 bg-white">
+      {opciones.map((o, i) => {
+        const activa = valor === o.valor
+        return (
+          <div key={o.valor} className={i > 0 ? 'border-t border-black/10' : ''}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={activa}
+              onClick={() => onCambio(o.valor)}
+              className={`flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors ${
+                activa ? 'bg-rosa-satin ring-1 ring-ink ring-inset' : 'hover:bg-black/[0.02]'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border ${
+                  activa ? 'border-ink bg-ink' : 'border-black/30 bg-white'
+                }`}
+              >
+                {activa && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-ink">{o.titulo}</span>
+                {o.detalle && <span className="block text-[13px] text-neutral-600">{o.detalle}</span>}
+              </span>
+              {o.derecha && <span className="text-[15px] font-semibold text-ink tabular-nums">{o.derecha}</span>}
+            </button>
+            {activa && o.extra}
           </div>
-        )}
-        <div className="flex items-baseline justify-between pt-1">
-          <dt className="font-semibold text-ink">Pagas hoy</dt>
-          <dd className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
-            {$(pedido.cobrarHoy)}
-          </dd>
-        </div>
-      </dl>
-      {modalidad === 'completo' && CATALOGO.msiMaximo > 1 && (
-        <p className="mt-2 text-[14px] text-neutral-600">Hasta {CATALOGO.msiMaximo} meses sin intereses con tarjetas participantes.</p>
-      )}
+        )
+      })}
     </div>
   )
 }
 
+function Chevron({ abierto }: { abierto: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${abierto ? 'rotate-180' : ''}`} fill="none" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function Comprar() {
-  useDocumentMeta({
-    title: 'Tu compra',
-    description: 'Compra tu paquete de depilación láser en línea.',
-    noindex: true,
-  })
+  useDocumentMeta({ title: 'Finalizar compra', description: 'Finaliza tu compra de depilación láser.', noindex: true })
   const navigate = useNavigate()
   const c = useCarrito()
   const sucursal = c.sucursal ?? getLastSucursal() ?? null
@@ -130,46 +98,42 @@ export function Comprar() {
   const enCarrito = new Set(c.items.map((i) => i.slug))
   const regalos = CATALOGO.regalo.activo ? CATALOGO.regalo.zonas.filter((z) => !enCarrito.has(z.slug)) : []
 
+  const [correo, setCorreo] = useState('')
+  const [promos, setPromos] = useState(false)
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
-  const [correo, setCorreo] = useState('')
   const [acepta, setAcepta] = useState(false)
   const [trampa, setTrampa] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [resumenAbierto, setResumenAbierto] = useState(false)
 
   if (c.items.length === 0) {
     return (
-      <main className="mx-auto max-w-3xl px-6 pt-[calc(8rem+var(--anuncio-h,0px))] pb-24 sm:px-10">
-        <PageHeading>Tu compra</PageHeading>
-        <p className="mt-5 text-[17px] text-neutral-700">Todavía no elegiste ninguna zona.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/laser/zonas" className="inline-flex min-h-12 items-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
-            Ver zonas
-          </Link>
-          <Link to="/laser/bikini" className="inline-flex min-h-12 items-center rounded-btn border border-ink/20 bg-white px-6 text-[15px] font-semibold text-ink hover:border-ink/50">
-            Ver bikini
-          </Link>
-        </div>
+      <main className="mx-auto max-w-xl px-6 py-10">
+        <LogoCheckout />
+        <h1 className="mt-16 text-[32px] text-ink">Tu carrito está vacío</h1>
+        <Link to="/tienda" className="mt-8 inline-flex min-h-12 items-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
+          Ver la tienda
+        </Link>
       </main>
     )
   }
 
   const tel = telefono.replace(/\D/g, '')
-  const faltante =
-    !sucursal
-      ? 'Elige tu sucursal.'
-      : regalos.length > 0 && !pedido.regalo
-        ? 'Elige tu zona de regalo.'
-        : nombre.trim().length < 3
-          ? 'Escribe tu nombre completo.'
-          : tel.length !== 10
-            ? 'Tu celular debe tener 10 dígitos.'
-            : !/^\S+@\S+\.\S+$/.test(correo.trim())
-              ? 'Revisa tu correo.'
-              : !acepta
-                ? 'Acepta los términos para continuar.'
-                : null
+  const faltante = !/^\S+@\S+\.\S+$/.test(correo.trim())
+    ? 'Escribe un correo válido.'
+    : nombre.trim().length < 3
+      ? 'Escribe tu nombre completo.'
+      : tel.length !== 10
+        ? 'Tu celular debe tener 10 dígitos.'
+        : !sucursal
+          ? 'Elige tu sucursal.'
+          : regalos.length > 0 && !pedido.regalo
+            ? 'Elige tu zona de regalo.'
+            : !acepta
+              ? 'Acepta los términos para continuar.'
+              : null
 
   async function pagar(e: FormEvent) {
     e.preventDefault()
@@ -185,9 +149,11 @@ export function Comprar() {
       sucursal,
       modalidad: c.modalidad,
       cliente: { nombre: nombre.trim(), telefono: tel, correo: correo.trim() },
+      promociones: promos,
       acepta,
       empresa: trampa,
     }
+    const folioDev = () => `CIRE-DEV${Date.now().toString(36).slice(-4).toUpperCase()}`
     let respuesta: { url?: string; folio?: string; demo?: boolean; error?: string }
     try {
       const r = await fetch('/api/tienda/checkout', {
@@ -195,10 +161,11 @@ export function Comprar() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(cuerpo),
       })
-      respuesta = r.status === 404 && import.meta.env.DEV ? { demo: true, folio: `CIRE-DEV${Date.now().toString(36).slice(-4).toUpperCase()}` } : await r.json()
+      // En `vite` (sin `vercel dev`) no hay API: se simula el modo demostración.
+      respuesta = r.status === 404 && import.meta.env.DEV ? { demo: true, folio: folioDev() } : await r.json()
     } catch {
       respuesta = import.meta.env.DEV
-        ? { demo: true, folio: `CIRE-DEV${Date.now().toString(36).slice(-4).toUpperCase()}` }
+        ? { demo: true, folio: folioDev() }
         : { error: 'No pudimos conectar. Revisa tu internet e intenta de nuevo.' }
     }
     if (!respuesta.folio || respuesta.error) {
@@ -210,9 +177,11 @@ export function Comprar() {
     guardarUltimaCompra({
       folio: respuesta.folio,
       pedido,
+      items: c.items,
       sucursal,
       modalidad: c.modalidad,
       nombre: nombre.trim(),
+      correo: correo.trim(),
       demo: Boolean(respuesta.demo),
     })
     trackInitiateCheckout({
@@ -222,184 +191,153 @@ export function Comprar() {
       modalidad: c.modalidad,
     })
 
-    if (respuesta.url) {
-      window.location.assign(respuesta.url)
-    } else {
-      navigate(`/comprar/confirmacion?folio=${encodeURIComponent(respuesta.folio)}&demo=1`)
-    }
+    if (respuesta.url) window.location.assign(respuesta.url)
+    else navigate(`/comprar/confirmacion?folio=${encodeURIComponent(respuesta.folio)}&demo=1`)
   }
 
-  return (
-    <main className="mx-auto max-w-6xl px-6 pt-[calc(6.5rem+var(--anuncio-h,0px))] pb-24 sm:px-10 sm:pt-[calc(8.5rem+var(--anuncio-h,0px))]">
-      <PageHeading>Tu compra</PageHeading>
-      <p className="mt-4 max-w-[60ch] text-[17px] text-neutral-700">
-        Paga en línea y agenda tu primera sesión por WhatsApp con tu folio.
-      </p>
+  const aviso = (
+    <div className="border-t border-black/10 bg-black/[0.02] px-4 py-5 text-center text-[13px] text-neutral-700">
+      <svg viewBox="0 0 48 24" className="mx-auto mb-2 h-6 w-12 text-neutral-500" fill="none" aria-hidden="true">
+        <rect x="1" y="3" width="30" height="18" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M1 8h30" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M36 12h10m0 0-3.5-3.5M46 12l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      Al hacer clic en "Pagar ahora" te llevamos a Mercado Pago para que completes tu pago de forma segura.
+    </div>
+  )
 
-      <form onSubmit={pagar} noValidate className="mt-12 grid gap-12 lg:grid-cols-[1fr_380px] lg:gap-16">
-        <div className="space-y-10">
-          <Paso n={1} titulo="Tus zonas" detalle="Cada zona es un paquete de 8 sesiones de láser diodo.">
-            <ul className="divide-y divide-linea rounded-card border border-linea bg-white">
-              {c.items.map((item, i) => {
-                const p = producto(item.slug)
-                const linea = pedido.lineas[i]
-                if (!p || !linea) return null
-                return (
-                  <li key={item.slug + (item.opcion ?? '')} className="flex items-center justify-between gap-4 px-5 py-4">
-                    <div>
-                      <p className="text-[16px] font-semibold text-ink">{linea.nombre}</p>
-                      <p className="text-[14px] text-neutral-600">{p.sesiones} sesiones</p>
-                      {p.opciones && (
-                        <div role="radiogroup" aria-label={`Mitad de ${p.nombre}`} className="mt-2 flex gap-1.5">
-                          {p.opciones.map((o) => (
-                            <button
-                              key={o.slug}
-                              type="button"
-                              role="radio"
-                              aria-checked={item.opcion === o.slug}
-                              onClick={() => carrito.cambiarOpcion(i, o.slug)}
-                              className={`min-h-9 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
-                                item.opcion === o.slug ? 'bg-ink text-white' : 'border border-linea text-ink hover:border-ink/40'
-                              }`}
-                            >
-                              {o.nombre}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <p className="text-right tabular-nums">
-                        {p.tachado && <s className="mr-2 text-[14px] text-neutral-500">{$(p.tachado)}</s>}
-                        <span className="text-[17px] font-semibold text-ink">{$(p.precio)}</span>
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => carrito.quitar(i)}
-                        className="min-h-11 text-[14px] text-neutral-600 underline underline-offset-4 hover:text-ink"
-                        aria-label={`Quitar ${linea.nombre}`}
-                      >
-                        Quitar
-                      </button>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-            {c.items.length < CATALOGO.maxZonas && (
-              <p className="mt-3 text-[15px] text-neutral-700">
-                ¿Otra zona?{' '}
-                <Link to="/laser/zonas" className="font-semibold text-ink underline underline-offset-4">
-                  Ver zonas
-                </Link>{' '}
-                ·{' '}
-                <Link to="/laser/bikini" className="font-semibold text-ink underline underline-offset-4">
-                  Ver bikini
-                </Link>
-              </p>
-            )}
-          </Paso>
+  const resumen = (
+    <ResumenPedido pedido={pedido} items={c.items} modalidad={c.modalidad} onEditar={cajon.abrir} />
+  )
+
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      {/* Resumen plegable (celular) */}
+      <div className="border-b border-linea bg-rosa-satin lg:hidden">
+        <div className="mx-auto max-w-xl px-6 py-5">
+          <LogoCheckout />
+        </div>
+        <button
+          type="button"
+          aria-expanded={resumenAbierto}
+          onClick={() => setResumenAbierto((v) => !v)}
+          className="mx-auto flex w-full max-w-xl items-center justify-between border-t border-linea px-6 py-4 text-left"
+        >
+          <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+            {resumenAbierto ? 'Ocultar resumen del pedido' : 'Mostrar resumen del pedido'}
+            <Chevron abierto={resumenAbierto} />
+          </span>
+          <span className="text-[17px] font-semibold text-ink tabular-nums">{$(pedido.cobrarHoy)}</span>
+        </button>
+        {resumenAbierto && <div className="mx-auto max-w-xl px-6 pb-6">{resumen}</div>}
+      </div>
+
+      <form onSubmit={pagar} noValidate className="px-6 pb-16 lg:border-r lg:border-linea lg:px-12">
+        <div className="mx-auto max-w-xl lg:mr-0 lg:ml-auto">
+          <div className="hidden pt-10 lg:block">
+            <LogoCheckout />
+          </div>
+
+          <Seccion titulo="Contacto">
+            <label className="sr-only" htmlFor="correo">Correo</label>
+            <input id="correo" className={INPUT} type="email" placeholder="Correo electrónico" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="email" />
+            <label className="mt-3 flex items-center gap-2.5 text-[14px] text-neutral-700">
+              <input type="checkbox" checked={promos} onChange={(e) => setPromos(e.target.checked)} className="h-[18px] w-[18px] accent-(--color-ink)" />
+              Quiero recibir promociones y novedades por correo
+            </label>
+          </Seccion>
+
+          <Seccion titulo="Tus datos" nota="Con tu celular te confirmamos la compra y agendamos tu primera sesión.">
+            <div className="grid gap-3">
+              <label className="sr-only" htmlFor="nombre">Nombre completo</label>
+              <input id="nombre" className={INPUT} placeholder="Nombre completo" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" />
+              <label className="sr-only" htmlFor="celular">Celular a 10 dígitos</label>
+              <input id="celular" className={INPUT} placeholder="Celular (10 dígitos)" value={telefono} onChange={(e) => setTelefono(e.target.value)} inputMode="tel" autoComplete="tel-national" />
+              {/* Campo trampa para bots: invisible para personas. */}
+              <input className="hidden" tabIndex={-1} aria-hidden="true" autoComplete="off" value={trampa} onChange={(e) => setTrampa(e.target.value)} />
+            </div>
+          </Seccion>
+
+          <Seccion titulo="Sucursal" nota="Tu paquete queda para esta sucursal.">
+            <GrupoOpciones
+              nombre="Sucursal"
+              valor={sucursal}
+              opciones={CATALOGO.sucursales.map((s) => ({ valor: s.slug, titulo: s.nombre }))}
+              onCambio={(v) => carrito.actualizar({ sucursal: v })}
+            />
+          </Seccion>
 
           {regalos.length > 0 && (
-            <Paso n={2} titulo={CATALOGO.regalo.titulo} detalle={CATALOGO.regalo.detalle}>
-              <div role="radiogroup" aria-label="Zona de regalo" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {regalos.map((z) => (
-                  <Opcion key={z.slug} activa={pedido.regalo?.slug === z.slug} onClick={() => carrito.actualizar({ regalo: z.slug })} className="px-4 py-3.5">
-                    <span className="block text-[16px] font-semibold text-ink">{z.nombre}</span>
-                    <span className="block text-[14px] text-neutral-600">
-                      Valor <s>{$(z.valor)}</s>
-                    </span>
-                  </Opcion>
-                ))}
-              </div>
-            </Paso>
+            <Seccion titulo="Tu zona de regalo" nota={CATALOGO.regalo.detalle}>
+              <GrupoOpciones
+                nombre="Zona de regalo"
+                valor={pedido.regalo?.slug ?? null}
+                opciones={regalos.map((z) => ({ valor: z.slug, titulo: z.nombre, detalle: `Valor ${$(z.valor)}`, derecha: 'Gratis' }))}
+                onCambio={(v) => carrito.actualizar({ regalo: v })}
+              />
+            </Seccion>
           )}
 
-          <Paso n={regalos.length > 0 ? 3 : 2} titulo="Tu sucursal" detalle="Tu paquete queda para esta sucursal.">
-            <div role="radiogroup" aria-label="Sucursal" className="flex flex-wrap gap-2.5">
-              {CATALOGO.sucursales.map((s) => (
-                <Opcion key={s.slug} activa={sucursal === s.slug} onClick={() => carrito.actualizar({ sucursal: s.slug })} className="min-h-11 px-5 py-2.5 text-[15px] font-semibold text-ink">
-                  {s.nombre}
-                </Opcion>
-              ))}
-            </div>
-          </Paso>
+          <Seccion titulo="Pago" nota="Todas las transacciones son seguras y están encriptadas.">
+            <GrupoOpciones
+              nombre="Forma de pago"
+              valor={c.modalidad}
+              opciones={[
+                {
+                  valor: 'completo',
+                  titulo: 'Pago completo',
+                  detalle: CATALOGO.msiMaximo > 1 ? `Tarjeta u OXXO · hasta ${CATALOGO.msiMaximo} meses sin intereses` : 'Tarjeta u OXXO',
+                  derecha: $(pedido.total),
+                  extra: aviso,
+                },
+                {
+                  valor: 'anticipo',
+                  titulo: 'Aparta con anticipo',
+                  detalle: `Y ${$(Math.max(pedido.total - CATALOGO.anticipo, 0))} en sucursal, en tu primera sesión`,
+                  derecha: $(Math.min(CATALOGO.anticipo, pedido.total)),
+                  extra: aviso,
+                },
+              ]}
+              onCambio={(v) => carrito.actualizar({ modalidad: v })}
+            />
+          </Seccion>
 
-          <Paso n={regalos.length > 0 ? 4 : 3} titulo="¿Cómo quieres pagar?">
-            <div role="radiogroup" aria-label="Forma de pago" className="grid gap-3 sm:grid-cols-2">
-              <Opcion activa={c.modalidad === 'completo'} onClick={() => carrito.actualizar({ modalidad: 'completo' })} className="p-5">
-                <span className="block text-[16px] font-semibold text-ink">Pago completo</span>
-                <span className="mt-1 block text-[22px] font-semibold tabular-nums text-ink">{$(pedido.total)}</span>
-                <span className="mt-1 block text-[14px] text-neutral-600">
-                  {CATALOGO.msiMaximo > 1 ? `Hasta ${CATALOGO.msiMaximo} meses sin intereses` : 'Tarjeta, OXXO o Mercado Pago'}
-                </span>
-              </Opcion>
-              <Opcion activa={c.modalidad === 'anticipo'} onClick={() => carrito.actualizar({ modalidad: 'anticipo' })} className="p-5">
-                <span className="block text-[16px] font-semibold text-ink">Aparta con anticipo</span>
-                <span className="mt-1 block text-[22px] font-semibold tabular-nums text-ink">{$(Math.min(CATALOGO.anticipo, pedido.total))}</span>
-                <span className="mt-1 block text-[14px] text-neutral-600">
-                  Y {$(Math.max(pedido.total - CATALOGO.anticipo, 0))} en sucursal, en tu primera sesión
-                </span>
-              </Opcion>
-            </div>
-          </Paso>
-
-          <Paso n={regalos.length > 0 ? 5 : 4} titulo="Tus datos" detalle="Con tu celular te confirmamos la compra y agendamos tu primera sesión.">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
-                <span className="text-[14px] font-semibold text-ink">Nombre completo</span>
-                <input className={INPUT} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" required />
-              </label>
-              <label className="block">
-                <span className="text-[14px] font-semibold text-ink">Celular (10 dígitos)</span>
-                <input className={INPUT} value={telefono} onChange={(e) => setTelefono(e.target.value)} inputMode="tel" autoComplete="tel-national" required />
-              </label>
-              <label className="block">
-                <span className="text-[14px] font-semibold text-ink">Correo</span>
-                <input className={INPUT} type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="email" required />
-              </label>
-              {/* Campo trampa para bots: invisible para personas. */}
-              <label className="hidden" aria-hidden="true">
-                Empresa
-                <input tabIndex={-1} autoComplete="off" value={trampa} onChange={(e) => setTrampa(e.target.value)} />
-              </label>
-            </div>
-          </Paso>
-        </div>
-
-        <aside className="lg:sticky lg:top-28 lg:self-start">
-          <Resumen pedido={pedido} modalidad={c.modalidad} />
-          <label className="mt-5 flex items-start gap-3 text-[14px] text-neutral-700">
-            <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-ink)]" />
+          <label className="mt-7 flex items-start gap-2.5 text-[14px] text-neutral-700">
+            <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-(--color-ink)" />
             <span>
               Acepto los{' '}
-              <Link to="/terminos-y-condiciones" target="_blank" className="font-semibold text-ink underline underline-offset-4">
-                términos y la política de devolución
-              </Link>{' '}
+              <Link to="/terminos-y-condiciones" target="_blank" className="text-ink underline underline-offset-4">términos y la política de devolución</Link>{' '}
               y el{' '}
-              <Link to="/aviso-de-privacidad" target="_blank" className="font-semibold text-ink underline underline-offset-4">
-                aviso de privacidad
-              </Link>
-              .
+              <Link to="/aviso-de-privacidad" target="_blank" className="text-ink underline underline-offset-4">aviso de privacidad</Link>.
             </span>
           </label>
+
           {error && (
-            <p role="alert" className="mt-4 rounded-btn bg-blush-50 px-4 py-3 text-[14px] font-semibold text-blush-600">
+            <p role="alert" className="mt-5 rounded-btn border border-blush-600/30 bg-blush-50 px-4 py-3 text-[14px] font-semibold text-blush-600">
               {error}
             </p>
           )}
+
           <button
             type="submit"
             disabled={enviando}
-            className="mt-5 inline-flex min-h-13 w-full items-center justify-center rounded-btn bg-ink px-6 py-3.5 text-[16px] font-semibold text-white transition-colors hover:bg-blush-900 disabled:opacity-60"
+            className="mt-6 inline-flex min-h-14 w-full items-center justify-center rounded-btn bg-ink px-6 text-[17px] font-semibold text-white transition-colors hover:bg-blush-900 disabled:opacity-60"
           >
-            {enviando ? 'Preparando tu pago…' : `Pagar ${$(pedido.cobrarHoy)} con Mercado Pago`}
+            {enviando ? 'Preparando tu pago…' : 'Pagar ahora'}
           </button>
-          <p className="mt-3 text-center text-[13px] text-neutral-600">
-            El pago se hace en Mercado Pago. Cire no ve ni guarda los datos de tu tarjeta.
-          </p>
-        </aside>
+
+          <nav aria-label="Políticas" className="mt-10 flex flex-wrap gap-x-5 gap-y-2 border-t border-linea pt-5 text-[13px]">
+            <Link to="/terminos-y-condiciones" className="text-ink underline underline-offset-4">Política de devolución</Link>
+            <Link to="/aviso-de-privacidad" className="text-ink underline underline-offset-4">Aviso de privacidad</Link>
+            <Link to="/terminos-y-condiciones" className="text-ink underline underline-offset-4">Términos de compra</Link>
+          </nav>
+        </div>
       </form>
-    </main>
+
+      {/* Resumen fijo (escritorio) */}
+      <aside className="hidden bg-rosa-satin lg:block">
+        <div className="sticky top-0 max-w-md px-12 pt-24 pb-12">{resumen}</div>
+      </aside>
+    </div>
   )
 }

@@ -7,7 +7,8 @@ import { SUCURSALES } from './data/sucursales'
 import { todasLasPaginas, esPaginaNueva } from './bloques/paginas'
 import { getSsrHead, resetSsrHead, type SsrHead } from './lib/ssr-head'
 import { TIENDA } from './data/tienda'
-export { catalogoTienda } from './lib/tienda'
+import { catalogoTienda } from './lib/tienda'
+export { catalogoTienda }
 
 /*
  * Punto de entrada del prerender (ver scripts/prerender.mjs). No llega nunca
@@ -65,9 +66,14 @@ export const ROUTES: string[] = [
 export const ROUTES_PRIVADAS: string[] = [
   '/comprar',
   '/comprar/confirmacion',
-  ...(TIENDA.activa ? [] : ['/terminos-y-condiciones']),
+  ...(TIENDA.activa ? [] : ['/tienda', '/terminos-y-condiciones']),
 ]
-if (TIENDA.activa) ROUTES.push('/terminos-y-condiciones')
+// Con la tienda encendida, sus páginas de producto entran al sitemap (con la
+// tienda apagada redirigen a /tienda, así que no se prerenderizan).
+if (TIENDA.activa) {
+  ROUTES.push('/tienda', '/terminos-y-condiciones')
+  ROUTES.push(...catalogoTienda().productos.map((p) => `/tienda/${p.slug}`))
+}
 
 /* Ruta inexistente a propósito: su render es el 404.html. */
 export const NOT_FOUND_ROUTE = '/__404__'

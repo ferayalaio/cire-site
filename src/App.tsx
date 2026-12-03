@@ -20,6 +20,8 @@ import { PaginaNueva } from './pages/PaginaNueva'
 import { PaqueteRedirect } from './pages/PaqueteRedirect'
 import { Sucursal } from './pages/Sucursal'
 import { Terminos } from './pages/Terminos'
+import { TiendaColeccion } from './pages/TiendaColeccion'
+import { TiendaProducto } from './pages/TiendaProducto'
 
 /*
  * El árbol de rutas va separado del router para poder montarlo con dos routers
@@ -69,6 +71,10 @@ export function AppRoutes() {
           <Route path="terminos-y-condiciones" element={<Terminos />} />
 
           {/* Tienda en línea (dic/26). */}
+          <Route path="tienda">
+            <Route index element={<TiendaColeccion />} />
+            <Route path=":slug" element={<TiendaProducto />} />
+          </Route>
           <Route path="comprar">
             <Route index element={<Comprar />} />
             <Route path="confirmacion" element={<CompraConfirmada />} />

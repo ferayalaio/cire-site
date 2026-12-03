@@ -28,6 +28,36 @@ export interface ProductoTienda {
   tachado: number | null
   sesiones: number
   opciones?: { slug: string; nombre: string }[]
+  /** Para los filtros del catálogo. */
+  grupo: GrupoTienda
+  /** Qué cubre (solo bikini lo trae hoy). */
+  cobertura?: string
+}
+
+export type GrupoTienda = 'rostro' | 'torso' | 'piernas' | 'bikini'
+
+export const GRUPOS: { slug: GrupoTienda; nombre: string }[] = [
+  { slug: 'bikini', nombre: 'Bikini' },
+  { slug: 'rostro', nombre: 'Rostro' },
+  { slug: 'torso', nombre: 'Brazos y torso' },
+  { slug: 'piernas', nombre: 'Piernas' },
+]
+
+const ROSTRO = new Set(['rostro-completo', 'medio-rostro', 'bigote'])
+const PIERNAS = new Set(['piernas-completas', 'medias-piernas', 'pies', 'gluteos'])
+
+function grupoDe(slug: string): GrupoTienda {
+  if (slug.startsWith('bikini')) return 'bikini'
+  if (ROSTRO.has(slug)) return 'rostro'
+  if (PIERNAS.has(slug)) return 'piernas'
+  return 'torso'
+}
+
+/** Ruta de la foto (zonas/…) para una zona y, si aplica, su mitad. */
+export function fotoProducto(slug: string, opcion?: string): string {
+  if (slug.startsWith('bikini')) return 'zonas/bikini.jpg'
+  if (slug === 'medias-piernas') return `zonas/medias-piernas-${opcion ?? 'arriba'}.jpg`
+  return `zonas/${slug}.jpg`
 }
 
 export interface CatalogoTienda {
@@ -53,14 +83,30 @@ function productos(): ProductoTienda[] {
       precio: vigente,
       tachado,
       sesiones: z.sesiones ?? 8,
+      grupo: grupoDe(z.slug),
       ...('opciones' in z && z.opciones ? { opciones: z.opciones } : {}),
+      ...('cobertura' in z && z.cobertura ? { cobertura: z.cobertura } : {}),
     })
   }
   return lista
 }
 
+/*
+ * Orden del catálogo: primero lo que más se vende en línea (bikini, axilas,
+ * rostro chico), después el resto en el orden del tarifario.
+ */
+const PRIMERO = ['bikini-basico', 'bikini-sexy', 'bikini-french', 'bikini-brazilian', 'axilas', 'bigote', 'medio-rostro', 'rostro-completo']
+
+function ordenar(lista: ProductoTienda[]): ProductoTienda[] {
+  const pos = (slug: string) => {
+    const i = PRIMERO.indexOf(slug)
+    return i === -1 ? PRIMERO.length : i
+  }
+  return lista.map((p, i) => ({ p, i })).sort((a, b) => pos(a.p.slug) - pos(b.p.slug) || a.i - b.i).map((x) => x.p)
+}
+
 export function catalogoTienda(): CatalogoTienda {
-  const prods = productos()
+  const prods = ordenar(productos())
   return {
     generado: new Date().toISOString(),
     activa: TIENDA.activa,
@@ -265,6 +311,8 @@ export function useTiendaVisible(): boolean {
 export interface UltimaCompra {
   folio: string
   pedido: Pedido
+  items: ItemCarrito[]
+  correo: string
   sucursal: string
   modalidad: Modalidad
   nombre: string
@@ -292,4 +340,33 @@ export function leerUltimaCompra(folio: string | null): UltimaCompra | null {
 
 export function nombreSucursalTienda(slug: string): string {
   return CATALOGO.sucursales.find((s) => s.slug === slug)?.nombre ?? slug
+}
+
+/* -------------------------------------------------------------------------- */
+/* Carrito lateral (abierto / cerrado)                                        */
+/* -------------------------------------------------------------------------- */
+
+let cajonAbierto = false
+const oyentesCajon = new Set<() => void>()
+
+export const cajon = {
+  abrir() {
+    cajonAbierto = true
+    oyentesCajon.forEach((fn) => fn())
+  },
+  cerrar() {
+    cajonAbierto = false
+    oyentesCajon.forEach((fn) => fn())
+  },
+}
+
+export function useCajonAbierto(): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      oyentesCajon.add(fn)
+      return () => oyentesCajon.delete(fn)
+    },
+    () => cajonAbierto,
+    () => false,
+  )
 }

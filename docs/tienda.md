@@ -4,11 +4,15 @@ Venta directa de paquetes de láser por zona con Mercado Pago (Checkout Pro). Pr
 
 ## Cómo funciona
 
-1. En `/laser/zonas`, en los niveles de `/laser/bikini` y en las tarjetas de zona del inicio aparece **Comprar** junto a **Cotizar**.
-2. `/comprar`: zonas en el carrito, zona de regalo, sucursal, pago completo (hasta 6 MSI) o anticipo, y datos de la clienta.
-3. `POST /api/tienda/checkout` calcula el monto con `/tienda/catalogo.json` de ese mismo deploy, que genera el build a partir de los precios publicados. Luego genera el folio (`CIRE-XXXXXX`), crea la preferencia en Mercado Pago y manda a la clienta a pagar.
-4. Mercado Pago la regresa a `/comprar/confirmacion`. Esa página consulta el estado real del pago en `/api/tienda/estado`, manda `Purchase` a Meta y GA4, y muestra el botón para **agendar por WhatsApp con el folio**.
-5. Mercado Pago también avisa a `/api/tienda/webhook`. Cuando el pago queda aprobado, la venta se registra en los logs de Vercel con el prefijo `[venta]`.
+Funciona como una tienda de Shopify, hecha a mano:
+
+1. **`/tienda`**: catálogo de zonas con filtros (Bikini, Rostro, Brazos y torso, Piernas). Primero van las que más se venden.
+2. **`/tienda/<zona>`**: página de producto con precio, la mitad a elegir si aplica, "Agregar al carrito" y "Comprar ahora", y los detalles en acordeón.
+3. **Carrito lateral**: se abre al agregar una zona (también desde **Comprar** en `/laser/zonas`, `/laser/bikini` y el inicio, y desde la bolsa del menú). Ahí se elige la zona de regalo.
+4. **`/comprar`**: checkout sin menú ni pie. Va en dos columnas: datos, sucursal, regalo y forma de pago a la izquierda, y el resumen con miniaturas a la derecha. En celular el resumen se pliega arriba.
+5. `POST /api/tienda/checkout` calcula el monto con `/tienda/catalogo.json` de ese mismo deploy, que genera el build a partir de los precios publicados. Luego genera el folio (`CIRE-XXXXXX`), crea la preferencia en Mercado Pago y manda a la clienta a pagar.
+6. Mercado Pago la regresa a `/comprar/confirmacion`. Esa página consulta el estado real del pago en `/api/tienda/estado`, manda `Purchase` a Meta y GA4, y muestra el botón para **agendar por WhatsApp con el folio**.
+7. Mercado Pago también avisa a `/api/tienda/webhook`. Cuando el pago queda aprobado, la venta se registra en los logs de Vercel con el prefijo `[venta]`.
 
 `/agendar` (cire-sistema) **no se toca**: la primera sesión se agenda por WhatsApp.
 

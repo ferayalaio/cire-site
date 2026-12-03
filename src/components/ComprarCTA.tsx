@@ -1,8 +1,7 @@
-import { useNavigate } from 'react-router-dom'
-import { carrito, producto, useTiendaVisible } from '../lib/tienda'
+import { cajon, carrito, producto, useTiendaVisible } from '../lib/tienda'
 
 /*
- * "Comprar en línea" (dic/26). Agrega la zona al carrito y lleva a /comprar.
+ * "Comprar en línea" (dic/26). Agrega la zona al carrito y abre el carrito lateral.
  * Mismo lenguaje de botón que WhatsAppCTA. No se pinta mientras la tienda
  * esté apagada (ver `TIENDA.activa` y la vista previa con `?tienda=1`), ni
  * para zonas sin precio cargado.
@@ -41,7 +40,6 @@ export function ComprarCTA({
   children?: string
 }) {
   const visible = useTiendaVisible()
-  const navigate = useNavigate()
   const p = producto(slug)
   if (!visible || !p) return null
 
@@ -51,7 +49,7 @@ export function ComprarCTA({
       onClick={() => {
         const mitad = opcion ?? p.opciones?.[0]?.slug
         carrito.agregar({ slug, ...(mitad ? { opcion: mitad } : {}) })
-        navigate('/comprar')
+        cajon.abrir()
       }}
       aria-label={`${children}: ${p.nombre}`}
       className={`${VARIANTS[variant]} ${className}`}
