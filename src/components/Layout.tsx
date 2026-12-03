@@ -4,6 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useLocation, useOutlet } from 'react-router-dom'
 import { useMetaPixel } from '../hooks/useMetaPixel'
 import { AnnouncementBar, ANUNCIO_ALTO, useAnuncio } from './AnnouncementBar'
+import { BonoCorreo } from './BonoCorreo'
+import { bonoEncendido } from '../lib/bono'
 import { Footer } from './Footer'
 import { MobileMenu } from './MobileMenu'
 import { Nav } from './Nav'
@@ -40,6 +42,16 @@ export function Layout() {
   const shouldReduceMotion = useReducedMotion()
   const [menuOpen, setMenuOpen] = useState(false)
   const anuncio = useAnuncio()
+  /*
+   * Bono por correo (data/bono.ts). Encendido, sustituye al cintillo del 10%:
+   * dos ofertas distintas a la vez se pisan. Se decide en un efecto porque en
+   * el prerender no hay localStorage y el HTML público no debe cambiar.
+   */
+  const [bono, setBono] = useState(false)
+  useEffect(() => {
+    setBono(bonoEncendido())
+  }, [])
+  const cintillo = anuncio.visible && !bono
 
   // El Layout envuelve todas las rutas, así que es el único lugar donde hace
   // falta montar el pixel.
@@ -101,9 +113,9 @@ export function Layout() {
        * ANUNCIO_ALTO y el nav lo sigue solo. En 0 cuando está cerrado, y ahí el
        * nav vuelve exactamente a donde estaba.
        */
-      style={{ '--anuncio-h': anuncio.visible ? ANUNCIO_ALTO : '0px' } as CSSProperties}
+      style={{ '--anuncio-h': cintillo ? ANUNCIO_ALTO : '0px' } as CSSProperties}
     >
-      {anuncio.visible && <AnnouncementBar onClose={anuncio.cerrar} />}
+      {cintillo && <AnnouncementBar onClose={anuncio.cerrar} />}
 
       <Nav onOpenMenu={() => setMenuOpen(true)} />
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
@@ -127,6 +139,7 @@ export function Layout() {
       </AnimatePresence>
       <Footer />
       <WhatsAppFloating />
+      {bono && <BonoCorreo />}
     </div>
   )
 }
