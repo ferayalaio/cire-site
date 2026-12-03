@@ -7,7 +7,7 @@
  */
 import { error, json, leerJson } from '../_lib/http.js'
 import { crearPreferencia, tokenMercadoPago } from '../_lib/mercadopago.js'
-import { leerCatalogo, nuevoFolio, validar } from '../_lib/tienda.js'
+import { leerCatalogo, nuevoFolio, pesos, validar } from '../_lib/tienda.js'
 
 export async function POST(request: Request) {
   // Un formulario de otro sitio no puede mandar JSON sin preflight.
@@ -65,6 +65,8 @@ export async function POST(request: Request) {
         sucursal: pedido.sucursal.slug,
         modalidad: pedido.modalidad,
         zonas: pedido.lineas.map((l) => l.nombre).join(', '),
+        // Para el calendario y el aviso al equipo: cada zona con lo que costó.
+        zonas_detalle: pedido.lineas.map((l) => `${l.nombre} (${pesos(l.precio)})`).join(', '),
         regalo: pedido.regalo?.nombre ?? '',
         total: pedido.total,
         restante: pedido.restante,

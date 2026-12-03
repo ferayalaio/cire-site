@@ -384,8 +384,13 @@ export interface DatosAgenda {
   sucursal: string
   nombre: string
   telefono: string
+  /** Lo que compró, con precio: "Bikini Sexy ($2,500)". */
   zonas: string
   regalo?: string
+  /** Total cobrado: "$2,500". */
+  total?: string
+  /** Forma de pago: "Tarjeta de crédito · 6 MSI". */
+  pago?: string
   /** Firma del servidor: con ella la agenda crea la cita como pagada. */
   vence?: number
   firma?: string
@@ -398,7 +403,10 @@ export interface DatosAgenda {
  */
 export function urlAgendaCompra(folio: string, d: DatosAgenda): string {
   const q = new URLSearchParams({ nombre: d.nombre, tel: d.telefono, zonas: d.zonas, folio })
-  if (d.regalo) q.set('regalo', d.regalo)
+  // La agenda firma con estos cuatro aunque vayan vacíos: se mandan siempre.
+  q.set('regalo', d.regalo ?? '')
+  q.set('total', d.total ?? '')
+  q.set('pago', d.pago ?? '')
   if (d.vence && d.firma) {
     q.set('vence', String(d.vence))
     q.set('firma', d.firma)
@@ -414,7 +422,9 @@ export function datosAgendaLocales(c: UltimaCompra): DatosAgenda | null {
     sucursal,
     nombre: c.nombre,
     telefono: c.telefono,
-    zonas: c.pedido.lineas.map((l) => l.nombre).join(', '),
+    zonas: c.pedido.lineas.map((l) => `${l.nombre} ($${l.precio.toLocaleString('en-US')})`).join(', '),
     regalo: c.pedido.regalo?.nombre,
+    total: `$${c.pedido.cobrarHoy.toLocaleString('en-US')}`,
+    pago: c.demo ? 'Demostración (sin cobro)' : 'Mercado Pago',
   }
 }

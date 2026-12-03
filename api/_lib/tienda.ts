@@ -137,8 +137,9 @@ export async function avisarVenta(datos: Record<string, unknown>): Promise<void>
  * llenar los datos. Para crear la cita como PAGADA (💰, sin pedir anticipo)
  * exige además una firma HMAC con el secreto compartido TIENDA_AGENDA_SECRET,
  * que solo se genera aquí después de confirmar el pago con Mercado Pago.
- * El mensaje firmado es `folio|celular|sucursal|vence`; la agenda arma el
- * mismo y compara.
+ * El mensaje firmado es `folio|celular|sucursal|vence|zonas|regalo|total|pago`
+ * (el resumen de la venta va firmado para que nadie lo altere en el enlace); la
+ * agenda arma el mismo y compara.
  */
 const SUCURSAL_AGENDA: Record<string, string> = {
   polanco: 'polanco',
@@ -152,10 +153,45 @@ export function slugAgenda(sucursal: string): string | null {
   return SUCURSAL_AGENDA[sucursal] ?? null
 }
 
-export function firmarAgenda(folio: string, telefono: string, sucursalAgenda: string): { vence: number; firma: string } | null {
+export interface ResumenVenta {
+  /** "Bikini Sexy ($2,500), Axilas ($1,750)" */
+  zonas: string
+  regalo: string
+  /** "$2,500" */
+  total: string
+  /** "Tarjeta de crédito · 6 MSI" */
+  pago: string
+}
+
+export function firmarAgenda(
+  folio: string,
+  telefono: string,
+  sucursalAgenda: string,
+  venta: ResumenVenta,
+): { vence: number; firma: string } | null {
   const secreto = process.env.TIENDA_AGENDA_SECRET?.trim()
   if (!secreto) return null
   const vence = Math.floor(Date.now() / 1000) + 60 * 24 * 3600 // 60 días para agendar
-  const firma = createHmac('sha256', secreto).update(`${folio}|${telefono}|${sucursalAgenda}|${vence}`).digest('hex')
+  const mensaje = [folio, telefono, sucursalAgenda, vence, venta.zonas, venta.regalo, venta.total, venta.pago].join('|')
+  const firma = createHmac('sha256', secreto).update(mensaje).digest('hex')
   return { vence, firma }
+}
+
+const METODO: Record<string, string> = {
+  credit_card: 'Tarjeta de crédito',
+  debit_card: 'Tarjeta de débito',
+  prepaid_card: 'Tarjeta prepago',
+  ticket: 'OXXO / efectivo',
+  bank_transfer: 'Transferencia',
+  account_money: 'Saldo de Mercado Pago',
+}
+
+/** "Tarjeta de crédito · 6 MSI" a partir del pago de Mercado Pago. */
+export function formaDePago(tipo: string, cuotas: number): string {
+  const metodo = METODO[tipo] ?? 'Mercado Pago'
+  return cuotas > 1 ? `${metodo} · ${cuotas} MSI` : metodo
+}
+
+export function pesos(n: number): string {
+  return `$${Math.round(n).toLocaleString('en-US')}`
 }
