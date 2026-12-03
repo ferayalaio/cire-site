@@ -2,15 +2,29 @@ import { useState } from 'react'
 import { PageHeading } from '../components/PageShell'
 import { WhatsAppCTA } from '../components/WhatsAppCTA'
 import { ProductoCard } from '../components/tienda/ProductoCard'
-import { CuponPromo } from '../components/ZonasGrid'
+import { GRIS } from '../components/tienda/estilo'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { CATALOGO, GRUPOS, useTiendaVisible } from '../lib/tienda'
 import type { GrupoTienda } from '../lib/tienda'
 
 /*
- * /tienda (dic/26): el catálogo, como una colección de Shopify. Filtros por
- * parte del cuerpo y una rejilla de zonas con "Agregar al carrito".
+ * /tienda (dic/26): el catálogo, como una colección de Shopify (tema Dawn):
+ * título, barra de "Filtrar" y "Ordenar por" con el conteo, y la rejilla.
  */
+
+type Orden = 'destacados' | 'precio-asc' | 'precio-desc'
+
+const SELECT =
+  'h-10 cursor-pointer appearance-none rounded-[4px] border border-transparent bg-transparent pr-7 pl-1 text-[15px] text-[#121212] underline-offset-[3px] hover:underline focus:border-[#121212]'
+
+function Flecha() {
+  return (
+    <svg viewBox="0 0 10 6" className="pointer-events-none absolute top-1/2 right-1.5 h-[6px] w-[10px] -translate-y-1/2" aria-hidden="true">
+      <path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  )
+}
+
 export function TiendaColeccion() {
   useDocumentMeta({
     title: 'Tienda: depilación láser por zona',
@@ -18,8 +32,12 @@ export function TiendaColeccion() {
     noindex: !CATALOGO.activa,
   })
   const visible = useTiendaVisible()
-  const [grupo, setGrupo] = useState<GrupoTienda | null>(null)
-  const productos = grupo ? CATALOGO.productos.filter((p) => p.grupo === grupo) : CATALOGO.productos
+  const [grupo, setGrupo] = useState<GrupoTienda | ''>('')
+  const [orden, setOrden] = useState<Orden>('destacados')
+
+  const filtrados = grupo ? CATALOGO.productos.filter((p) => p.grupo === grupo) : CATALOGO.productos
+  const productos =
+    orden === 'destacados' ? filtrados : [...filtrados].sort((a, b) => (orden === 'precio-asc' ? a.precio - b.precio : b.precio - a.precio))
 
   if (!visible) {
     return (
@@ -32,42 +50,52 @@ export function TiendaColeccion() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-6 pt-[calc(6.5rem+var(--anuncio-h,0px))] pb-24 sm:px-10 sm:pt-[calc(8.5rem+var(--anuncio-h,0px))]">
-      <PageHeading>Tienda</PageHeading>
-      <p className="mt-4 max-w-[60ch] text-[17px] text-neutral-700">
-        Paquetes de 8 sesiones de láser diodo por zona. Compra en línea y agenda tu primera sesión por WhatsApp.
-      </p>
-      {CATALOGO.regalo.activo && <CuponPromo nombre={CATALOGO.regalo.titulo} hasta="en línea" className="mt-6" />}
-
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-y border-linea py-3">
-        <div role="group" aria-label="Filtrar por zona" className="flex flex-wrap gap-2">
-          {[{ slug: null, nombre: 'Todas' }, ...GRUPOS].map((g) => {
-            const activo = grupo === g.slug
-            return (
-              <button
-                key={g.nombre}
-                type="button"
-                aria-pressed={activo}
-                onClick={() => setGrupo(g.slug as GrupoTienda | null)}
-                className={`min-h-10 rounded-btn px-4 text-[14px] font-semibold transition-colors ${
-                  activo ? 'bg-ink text-white' : 'border border-linea bg-white text-ink hover:border-ink/40'
-                }`}
-              >
-                {g.nombre}
-              </button>
-            )
-          })}
-        </div>
-        <p className="text-[14px] text-neutral-600" aria-live="polite">
-          {productos.length} {productos.length === 1 ? 'zona' : 'zonas'}
+    <main className="shop bg-white">
+      <div className="mx-auto max-w-[1200px] px-5 pt-[calc(6.5rem+var(--anuncio-h,0px))] pb-24 sm:px-12 sm:pt-[calc(8rem+var(--anuncio-h,0px))]">
+        <h1 className="text-[32px] font-normal sm:text-[40px]">Depilación láser por zona</h1>
+        <p className={`mt-3 max-w-[60ch] text-[15px] leading-relaxed ${GRIS}`}>
+          Paquetes de 8 sesiones con láser diodo. {CATALOGO.regalo.activo && `${CATALOGO.regalo.titulo}.`}
         </p>
-      </div>
 
-      <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
-        {productos.map((p) => (
-          <ProductoCard key={p.slug} p={p} />
-        ))}
-      </ul>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 text-[15px]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <label className="flex items-center gap-2">
+              <span className={GRIS}>Filtrar:</span>
+              <span className="relative">
+                <select className={SELECT} value={grupo} onChange={(e) => setGrupo(e.target.value as GrupoTienda | '')}>
+                  <option value="">Todas las zonas</option>
+                  {GRUPOS.map((g) => (
+                    <option key={g.slug} value={g.slug}>
+                      {g.nombre}
+                    </option>
+                  ))}
+                </select>
+                <Flecha />
+              </span>
+            </label>
+            <label className="flex items-center gap-2">
+              <span className={GRIS}>Ordenar por:</span>
+              <span className="relative">
+                <select className={SELECT} value={orden} onChange={(e) => setOrden(e.target.value as Orden)}>
+                  <option value="destacados">Destacados</option>
+                  <option value="precio-asc">Precio, menor a mayor</option>
+                  <option value="precio-desc">Precio, mayor a menor</option>
+                </select>
+                <Flecha />
+              </span>
+            </label>
+          </div>
+          <p className={GRIS} aria-live="polite">
+            {productos.length} {productos.length === 1 ? 'producto' : 'productos'}
+          </p>
+        </div>
+
+        <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-4 lg:grid-cols-4">
+          {productos.map((p) => (
+            <ProductoCard key={p.slug} p={p} />
+          ))}
+        </ul>
+      </div>
     </main>
   )
 }

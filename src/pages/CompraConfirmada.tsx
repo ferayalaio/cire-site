@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { LogoCheckout } from '../components/tienda/LogoCheckout'
 import { ResumenPedido } from '../components/tienda/ResumenPedido'
-import { formatPrecio } from '../data/precios'
+import { ENLACE, GRIS, dinero } from '../components/tienda/estilo'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { trackPurchase } from '../lib/analytics'
 import { CATALOGO, carrito, leerUltimaCompra, nombreSucursalTienda } from '../lib/tienda'
@@ -20,7 +20,7 @@ import { buildCompraWhatsAppUrl } from '../lib/whatsapp'
 
 type Estado = 'cargando' | 'aprobado' | 'pendiente' | 'rechazado' | 'desconocido'
 
-const $ = (n: number) => formatPrecio(n) ?? ''
+const $ = dinero
 const CLAVE_MEDIDAS = 'cire_compras_medidas'
 
 /** Purchase una sola vez por folio, aunque recargue la página. */
@@ -41,14 +41,14 @@ function medirUnaVez(compra: UltimaCompra) {
 }
 
 function Caja({ children }: { children: ReactNode }) {
-  return <div className="mt-5 rounded-card border border-black/15 bg-white p-5">{children}</div>
+  return <div className="mt-5 rounded-[5px] border border-[#dedede] bg-white p-5">{children}</div>
 }
 
 function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-[14px] font-semibold text-ink">{titulo}</dt>
-      <dd className="mt-0.5 text-[14px] text-neutral-700">{children}</dd>
+      <dt className="text-[14px] font-semibold">{titulo}</dt>
+      <dd className={`mt-1 text-[14px] ${GRIS}`}>{children}</dd>
     </div>
   )
 }
@@ -59,8 +59,8 @@ function Icono({ estado }: { estado: Estado }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 ${
-        ok ? 'border-morado-700 text-morado-700' : mal ? 'border-blush-600 text-blush-600' : 'border-neutral-400 text-neutral-500'
+      className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full border-2 ${
+        ok ? 'border-ink text-ink' : mal ? 'border-[#dd1d1d] text-[#dd1d1d]' : 'border-[#707070] text-[#707070]'
       }`}
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
@@ -134,13 +134,13 @@ export function CompraConfirmada() {
   const conPedido = compra && (estado === 'aprobado' || estado === 'pendiente')
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-      <main className="px-6 pt-6 pb-16 lg:border-r lg:border-linea lg:px-12 lg:pt-10">
-        <div className="mx-auto max-w-xl lg:mr-0 lg:ml-auto">
+    <div className="shop min-h-screen bg-white lg:grid lg:grid-cols-2">
+      <main className="px-5 pt-5 pb-16 lg:border-r lg:border-[#dedede] lg:px-[38px] lg:pt-9">
+        <div className="mx-auto max-w-[540px] lg:mr-0 lg:ml-auto">
           <LogoCheckout />
 
           {demo && (
-            <p className="mt-8 inline-block rounded-full bg-lila px-4 py-1.5 text-[13px] font-semibold text-ciruela">
+            <p className="mt-6 rounded-[5px] border border-[#e0b252] bg-[#fff8e5] px-4 py-3 text-[14px]">
               Modo demostración: no se cobró nada
             </p>
           )}
@@ -148,15 +148,15 @@ export function CompraConfirmada() {
           <div className="mt-8 flex items-center gap-4">
             <Icono estado={estado} />
             <div>
-              {folio && <p className="text-[14px] text-neutral-600">Pedido {folio}</p>}
-              <h1 className="text-[28px] leading-tight text-ink">{titulo}</h1>
+              {folio && <p className={`text-[14px] ${GRIS}`}>Confirmación #{folio}</p>}
+              <h1 className="text-[24px] leading-tight font-semibold">{titulo}</h1>
             </div>
           </div>
 
           {estado === 'aprobado' && (
             <Caja>
-              <h2 className="text-[18px] text-ink">Tu compra está confirmada</h2>
-              <p className="mt-1.5 text-[15px] text-neutral-700">
+              <h2 className="text-[18px] font-semibold">Tu compra está confirmada</h2>
+              <p className="mt-1.5 text-[14px] text-[#707070]">
                 {compra?.correo ? `Mercado Pago te mandó el comprobante a ${compra.correo}. ` : ''}
                 Siguiente paso: escríbenos con tu folio y te damos los horarios disponibles en tu sucursal.
               </p>
@@ -165,7 +165,7 @@ export function CompraConfirmada() {
                   href={whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900 sm:w-auto"
+                  className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center rounded-[5px] bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900"
                 >
                   Agendar mi primera sesión por WhatsApp
                 </a>
@@ -175,8 +175,8 @@ export function CompraConfirmada() {
 
           {estado === 'pendiente' && (
             <Caja>
-              <h2 className="text-[18px] text-ink">Esperando la confirmación de tu pago</h2>
-              <p className="mt-1.5 text-[15px] text-neutral-700">
+              <h2 className="text-[18px] font-semibold">Esperando la confirmación de tu pago</h2>
+              <p className="mt-1.5 text-[14px] text-[#707070]">
                 Si pagaste en OXXO o por transferencia, Mercado Pago puede tardar en confirmarlo. Te avisamos por WhatsApp en cuanto se acredite.
               </p>
             </Caja>
@@ -184,10 +184,10 @@ export function CompraConfirmada() {
 
           {estado === 'rechazado' && (
             <Caja>
-              <p className="text-[15px] text-neutral-700">
+              <p className="text-[14px] text-[#707070]">
                 No se hizo ningún cargo. Tu carrito sigue guardado para que lo intentes de nuevo, con otra tarjeta u otro método.
               </p>
-              <Link to="/comprar" className="mt-4 inline-flex min-h-12 items-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
+              <Link to="/comprar" className="mt-4 inline-flex min-h-[52px] items-center rounded-[5px] bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
                 Volver a intentar
               </Link>
             </Caja>
@@ -195,11 +195,11 @@ export function CompraConfirmada() {
 
           {estado === 'desconocido' && (
             <Caja>
-              <p className="text-[15px] text-neutral-700">
+              <p className="text-[14px] text-[#707070]">
                 No pudimos confirmar tu pago desde aquí. Si ya te llegó el correo de Mercado Pago, tu compra está registrada: escríbenos con tu folio.
               </p>
               {whatsapp && (
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-12 items-center rounded-btn bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-[52px] items-center rounded-[5px] bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
                   Escribir por WhatsApp
                 </a>
               )}
@@ -208,15 +208,15 @@ export function CompraConfirmada() {
 
           {conPedido && (
             <Caja>
-              <h2 className="text-[18px] text-ink">Datos del pedido</h2>
+              <h2 className="text-[18px] font-semibold">Datos del pedido</h2>
               <dl className="mt-4 grid gap-5 sm:grid-cols-2">
-                <Dato titulo="Contacto">
+                <Dato titulo="Información de contacto">
                   {compra.nombre}
                   {compra.correo && <span className="block">{compra.correo}</span>}
                 </Dato>
                 <Dato titulo="Sucursal">{sucursal}</Dato>
-                <Dato titulo="Forma de pago">
-                  {compra.modalidad === 'anticipo' ? 'Anticipo' : 'Pago completo'} · {$(compra.pedido.cobrarHoy)}
+                <Dato titulo="Método de pago">
+                  Mercado Pago · {compra.modalidad === 'anticipo' ? 'Anticipo' : 'Pago completo'} de {$(compra.pedido.cobrarHoy)}
                   {compra.pedido.restante > 0 && <span className="block">Pagas {$(compra.pedido.restante)} en tu primera sesión</span>}
                 </Dato>
                 <Dato titulo="Vigencia">{CATALOGO.vigenciaMeses} meses a partir de hoy</Dato>
@@ -224,32 +224,32 @@ export function CompraConfirmada() {
             </Caja>
           )}
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-linea pt-5 text-[14px]">
-            <span className="text-neutral-700">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-[14px]">
+            <span>
               ¿Necesitas ayuda?{' '}
               {whatsapp && (
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">
-                  Escríbenos
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={ENLACE}>
+                  Contáctanos
                 </a>
               )}
             </span>
-            <Link to="/tienda" className="inline-flex min-h-11 items-center rounded-btn border border-ink/20 px-5 font-semibold text-ink hover:border-ink">
+            <Link to="/tienda" className="inline-flex min-h-[52px] items-center rounded-[5px] bg-ink px-6 text-[15px] font-semibold text-white hover:bg-blush-900">
               Seguir comprando
             </Link>
           </div>
 
           {conPedido && (
             <div className="mt-10 lg:hidden">
-              <h2 className="mb-4 text-[18px] text-ink">Resumen</h2>
+              <h2 className="mb-4 text-[18px] font-semibold">Resumen del pedido</h2>
               <ResumenPedido pedido={compra.pedido} items={compra.items ?? []} modalidad={compra.modalidad} />
             </div>
           )}
         </div>
       </main>
 
-      <aside className="hidden bg-rosa-satin lg:block">
+      <aside className="hidden bg-[#f5f5f5] lg:block">
         {conPedido && (
-          <div className="sticky top-0 max-w-md px-12 pt-24 pb-12">
+          <div className="sticky top-0 max-w-[440px] px-[38px] pt-[110px] pb-10">
             <ResumenPedido pedido={compra.pedido} items={compra.items ?? []} modalidad={compra.modalidad} />
           </div>
         )}

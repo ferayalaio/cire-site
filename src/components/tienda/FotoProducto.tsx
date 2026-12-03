@@ -1,19 +1,14 @@
 import { IlustracionBikini } from '../IlustracionBikini'
 import { ImagenPendiente } from '../ImagenPendiente'
-import { FONDO_HEX, ZONAS_FOTO } from '../../data/imagenes'
+import { FONDO_ILUSTRACION } from '../../data/imagenes'
 import { fotoProducto } from '../../lib/tienda'
 
-const FONDO_BIKINI: Record<string, string> = {
-  'bikini-basico': '#fcc8d8',
-  'bikini-sexy': '#d6457a',
-  'bikini-french': '#7b2c6e',
-  'bikini-brazilian': '#4b1839',
-}
-
 /*
- * Foto de una zona en la tienda. Si la zona todavía no tiene ilustración, en
- * lugar de la tarjeta "Imagen pendiente" (que en una tienda se lee como algo
- * roto) va un mosaico de marca: el fondo de esa zona con su nombre.
+ * Foto de una zona en la tienda. Todas van sobre el mismo fondo claro de las
+ * ilustraciones de zonas, para que la rejilla se lea pareja como un catálogo:
+ * - Bikini: la ilustración de cada nivel (las mismas de /laser/bikini).
+ * - Zona sin ilustración todavía: el fondo con el nombre, en lugar de la
+ *   tarjeta "Imagen pendiente", que en una tienda se lee como algo roto.
  */
 export function FotoProducto({
   slug,
@@ -32,41 +27,35 @@ export function FotoProducto({
   sizes?: string
   prioridad?: boolean
   className?: string
-  /** Miniatura: sin nombre en el mosaico de respaldo. */
+  /** Miniatura: sin nombre en el respaldo. */
   compacta?: boolean
 }) {
-  // Bikini: cada nivel con su ilustración y el color de su escalón (mismos que /laser/bikini).
-  const fondoBikini = FONDO_BIKINI[slug]
-  if (fondoBikini) {
-    const [pw, ph] = proporcion.split(':').map(Number)
+  const [pw, ph] = proporcion.split(':').map(Number)
+
+  if (slug.startsWith('bikini-')) {
     return (
       <div
         role="img"
         aria-label={`Depilación láser: ${nombre}`}
         className={`relative flex items-center justify-center overflow-hidden ${className}`}
-        style={{ aspectRatio: `${pw} / ${ph}`, backgroundColor: fondoBikini }}
+        style={{ aspectRatio: `${pw} / ${ph}`, backgroundColor: FONDO_ILUSTRACION }}
       >
-        <IlustracionBikini slug={slug} className={slug === 'bikini-brazilian' ? 'w-[86%]' : 'w-[62%]'} />
+        <IlustracionBikini slug={slug} className={slug === 'bikini-brazilian' ? 'w-[84%]' : 'w-[58%]'} />
       </div>
     )
   }
-  const ruta = fotoProducto(slug, opcion)
-  const claveFoto = ruta.replace(/^zonas\//, '').replace(/\.jpg$/, '')
-  const fondo = ZONAS_FOTO[claveFoto]?.fondo ?? 'rosa'
-  const tinta = fondo === 'ciruela' ? 'text-white' : 'text-ciruela'
+
   return (
     <ImagenPendiente
-      ruta={ruta}
+      ruta={fotoProducto(slug, opcion)}
       proporcion={proporcion}
       alt={`Depilación láser: ${nombre}`}
       sizes={sizes}
       prioridad={prioridad}
       className={`[container-type:inline-size] ${className}`}
       respaldo={
-        <div className="absolute inset-0 flex items-end p-[8cqw]" style={{ backgroundColor: FONDO_HEX[fondo] }}>
-          {!compacta && (
-            <span className={`font-display text-[13cqw] leading-[0.95] font-medium tracking-[-0.02em] ${tinta}`}>{nombre}</span>
-          )}
+        <div className="absolute inset-0 flex items-center justify-center p-[8cqw] text-center" style={{ backgroundColor: FONDO_ILUSTRACION }}>
+          {!compacta && <span className="text-[9cqw] font-semibold text-[#121212]/55">{nombre}</span>}
         </div>
       }
     />
