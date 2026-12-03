@@ -17,7 +17,9 @@ export const SITE_URL = 'https://ciredepilacion.com'
  * parte de esta app: se enlaza con un <a> normal, nunca con <Link> de React
  * Router (eso renderizaría el 404 propio del sitio en lugar del sistema).
  */
-export const AGENDAR_URL = `${SITE_URL}/agendar`
+// Solo en desarrollo: VITE_AGENDA_URL apunta a una agenda local (cire-sistema corriendo con vite) para
+// probar cambios de la agenda sin publicarlos. En el build de producción se ignora.
+export const AGENDAR_URL = (import.meta.env.DEV && import.meta.env.VITE_AGENDA_URL) || `${SITE_URL}/agendar`
 
 /*
  * Agenda directa por sucursal (nov/26): /agendar/<sucursal> abre la agenda ya
