@@ -136,3 +136,15 @@ export function buildPrivacyWhatsAppUrl(): string {
     'Hola, quiero hacer una solicitud sobre mis datos personales (actualización, rectificación o eliminación).'
   return `https://wa.me/${resolvePhone()}?text=${encodeURIComponent(mensaje)}`
 }
+
+/* ---------------------------------------------------------- tienda en línea */
+
+/*
+ * Después de comprar en línea: la clienta escribe para agendar su primera
+ * sesión con el folio. No se reporta como contacto a Meta (la compra ya se
+ * midió como Purchase).
+ */
+export function buildCompraWhatsAppUrl(folio: string, zonas: string, sucursal: string): string {
+  const mensaje = `Hola, compré en línea ${zonas} en ${sucursal}. Mi folio es ${folio} y quiero agendar mi primera sesión.`
+  return `https://wa.me/${resolvePhone()}?text=${encodeURIComponent(mensaje)}`
+}

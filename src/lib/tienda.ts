@@ -1,0 +1,295 @@
+/*
+ * Tienda en línea: catálogo, cuentas y carrito.
+ *
+ * - El catálogo sale de los mismos datos que pintan las páginas (ZONAS,
+ *   NIVELES_BIKINI y la promo vigente vía `precioZona`). Al compilar, el
+ *   prerender lo escribe en /tienda/catalogo.json y la API cobra con ESE
+ *   archivo: el monto nunca se toma de lo que manda el navegador.
+ * - `calcularPedido` es la misma cuenta que repite api/_lib/tienda.ts. Si
+ *   cambia una regla (anticipo, regalo), cambia en los dos lados.
+ * - El carrito vive en localStorage de este navegador.
+ */
+import { useSyncExternalStore } from 'react'
+import { NIVELES_BIKINI, ZONAS } from '../data/precios'
+import { SUCURSALES } from '../data/sucursales'
+import { TIENDA } from '../data/tienda'
+import { precioZona } from './precios'
+
+/* -------------------------------------------------------------------------- */
+/* Catálogo                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export interface ProductoTienda {
+  slug: string
+  nombre: string
+  /** Precio vigente hoy del paquete. */
+  precio: number
+  /** Precio regular, solo si hoy hay uno de temporada más bajo. */
+  tachado: number | null
+  sesiones: number
+  opciones?: { slug: string; nombre: string }[]
+}
+
+export interface CatalogoTienda {
+  generado: string
+  activa: boolean
+  anticipo: number
+  msiMaximo: number
+  vigenciaMeses: number
+  maxZonas: number
+  regalo: { activo: boolean; titulo: string; detalle: string; zonas: { slug: string; nombre: string; valor: number }[] }
+  productos: ProductoTienda[]
+  sucursales: { slug: string; nombre: string }[]
+}
+
+function productos(): ProductoTienda[] {
+  const lista: ProductoTienda[] = []
+  for (const z of [...ZONAS, ...NIVELES_BIKINI]) {
+    const { vigente, tachado } = precioZona(z.slug)
+    if (vigente === null) continue // sin precio cargado no se vende en línea
+    lista.push({
+      slug: z.slug,
+      nombre: z.nombre,
+      precio: vigente,
+      tachado,
+      sesiones: z.sesiones ?? 8,
+      ...('opciones' in z && z.opciones ? { opciones: z.opciones } : {}),
+    })
+  }
+  return lista
+}
+
+export function catalogoTienda(): CatalogoTienda {
+  const prods = productos()
+  return {
+    generado: new Date().toISOString(),
+    activa: TIENDA.activa,
+    anticipo: TIENDA.anticipo,
+    msiMaximo: TIENDA.msiMaximo,
+    vigenciaMeses: TIENDA.vigenciaMeses,
+    maxZonas: TIENDA.maxZonas,
+    regalo: {
+      activo: TIENDA.regalo.activo,
+      titulo: TIENDA.regalo.titulo,
+      detalle: TIENDA.regalo.detalle,
+      zonas: TIENDA.regalo.zonas.flatMap((slug) => {
+        const p = prods.find((x) => x.slug === slug)
+        return p ? [{ slug, nombre: p.nombre, valor: p.precio }] : []
+      }),
+    },
+    productos: prods,
+    sucursales: SUCURSALES.map((s) => ({ slug: s.slug, nombre: s.nombre })),
+  }
+}
+
+export const CATALOGO = catalogoTienda()
+
+export function producto(slug: string): ProductoTienda | undefined {
+  return CATALOGO.productos.find((p) => p.slug === slug)
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cuentas                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export type Modalidad = 'completo' | 'anticipo'
+
+export interface ItemCarrito {
+  slug: string
+  /** Mitad elegida (Medias Piernas: arriba/abajo). */
+  opcion?: string
+}
+
+export interface Pedido {
+  lineas: { slug: string; nombre: string; precio: number }[]
+  total: number
+  /** Lo que se cobra hoy en línea. */
+  cobrarHoy: number
+  /** Lo que queda por pagar en sucursal. */
+  restante: number
+  regalo: { slug: string; nombre: string; valor: number } | null
+}
+
+export function nombreItem(item: ItemCarrito, cat: CatalogoTienda = CATALOGO): string {
+  const p = cat.productos.find((x) => x.slug === item.slug)
+  if (!p) return item.slug
+  const op = p.opciones?.find((o) => o.slug === item.opcion)
+  return op ? `${p.nombre} (${op.nombre.toLowerCase()})` : p.nombre
+}
+
+export function calcularPedido(
+  items: ItemCarrito[],
+  modalidad: Modalidad,
+  regaloSlug: string | null,
+  cat: CatalogoTienda = CATALOGO,
+): Pedido {
+  const lineas = items.flatMap((item) => {
+    const p = cat.productos.find((x) => x.slug === item.slug)
+    return p ? [{ slug: item.slug, nombre: nombreItem(item, cat), precio: p.precio }] : []
+  })
+  const total = lineas.reduce((s, l) => s + l.precio, 0)
+  const cobrarHoy = modalidad === 'anticipo' ? Math.min(cat.anticipo, total) : total
+  const enCarrito = new Set(items.map((i) => i.slug))
+  const regalo =
+    cat.regalo.activo && lineas.length > 0 && regaloSlug && !enCarrito.has(regaloSlug)
+      ? (cat.regalo.zonas.find((z) => z.slug === regaloSlug) ?? null)
+      : null
+  return { lineas, total, cobrarHoy, restante: total - cobrarHoy, regalo }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Carrito (localStorage)                                                     */
+/* -------------------------------------------------------------------------- */
+
+export interface Carrito {
+  items: ItemCarrito[]
+  regalo: string | null
+  sucursal: string | null
+  modalidad: Modalidad
+}
+
+const CLAVE = 'cire_carrito'
+const VACIO: Carrito = { items: [], regalo: null, sucursal: null, modalidad: 'completo' }
+
+let actual: Carrito = VACIO
+let cargado = false
+const oyentes = new Set<() => void>()
+
+function cargar(): Carrito {
+  if (cargado || typeof window === 'undefined') return actual
+  cargado = true
+  try {
+    const crudo = JSON.parse(localStorage.getItem(CLAVE) ?? 'null') as Partial<Carrito> | null
+    if (crudo && Array.isArray(crudo.items)) {
+      actual = {
+        items: crudo.items.filter((i) => producto(i.slug)),
+        regalo: typeof crudo.regalo === 'string' ? crudo.regalo : null,
+        sucursal: typeof crudo.sucursal === 'string' ? crudo.sucursal : null,
+        modalidad: crudo.modalidad === 'anticipo' ? 'anticipo' : 'completo',
+      }
+    }
+  } catch {
+    /* sin almacenamiento: el carrito vive solo en memoria */
+  }
+  return actual
+}
+
+function guardar(siguiente: Carrito) {
+  actual = siguiente
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(siguiente))
+  } catch {
+    /* sin almacenamiento */
+  }
+  oyentes.forEach((fn) => fn())
+}
+
+export const carrito = {
+  leer: cargar,
+  agregar(item: ItemCarrito) {
+    const c = cargar()
+    const existe = c.items.some((i) => i.slug === item.slug && i.opcion === item.opcion)
+    if (existe || c.items.length >= CATALOGO.maxZonas) return
+    // Si la zona era el regalo elegido, deja de serlo.
+    guardar({ ...c, items: [...c.items, item], regalo: c.regalo === item.slug ? null : c.regalo })
+  },
+  quitar(index: number) {
+    const c = cargar()
+    guardar({ ...c, items: c.items.filter((_, i) => i !== index) })
+  },
+  cambiarOpcion(index: number, opcion: string) {
+    const c = cargar()
+    guardar({ ...c, items: c.items.map((item, i) => (i === index ? { ...item, opcion } : item)) })
+  },
+  actualizar(cambios: Partial<Carrito>) {
+    guardar({ ...cargar(), ...cambios })
+  },
+  vaciar() {
+    guardar({ ...VACIO, sucursal: cargar().sucursal })
+  },
+}
+
+function suscribir(fn: () => void) {
+  oyentes.add(fn)
+  const alCambiarOtraPestana = (e: StorageEvent) => {
+    if (e.key !== CLAVE) return
+    cargado = false
+    cargar()
+    fn()
+  }
+  window.addEventListener('storage', alCambiarOtraPestana)
+  return () => {
+    oyentes.delete(fn)
+    window.removeEventListener('storage', alCambiarOtraPestana)
+  }
+}
+
+export function useCarrito(): Carrito {
+  return useSyncExternalStore(suscribir, cargar, () => VACIO)
+}
+
+/* -------------------------------------------------------------------------- */
+/* ¿Se ve la tienda?                                                          */
+/* -------------------------------------------------------------------------- */
+
+const CLAVE_VISTA = 'cire_tienda_vista'
+
+/**
+ * La tienda se ve si está activa en el portal o si este navegador entró con
+ * `?tienda=1` (vista previa del equipo). En el prerender siempre es `false`:
+ * el HTML público no trae botones de compra mientras la tienda esté apagada.
+ */
+function tiendaVisible(): boolean {
+  if (CATALOGO.activa) return true
+  if (typeof window === 'undefined') return false
+  try {
+    const q = new URLSearchParams(window.location.search).get('tienda')
+    if (q === '1') localStorage.setItem(CLAVE_VISTA, '1')
+    if (q === '0') localStorage.removeItem(CLAVE_VISTA)
+    return localStorage.getItem(CLAVE_VISTA) === '1'
+  } catch {
+    return false
+  }
+}
+
+const sinCambios = () => () => {}
+
+export function useTiendaVisible(): boolean {
+  return useSyncExternalStore(sinCambios, tiendaVisible, () => CATALOGO.activa)
+}
+
+/* -------------------------------------------------------------------------- */
+/* Última compra (para la pantalla de confirmación)                           */
+/* -------------------------------------------------------------------------- */
+
+export interface UltimaCompra {
+  folio: string
+  pedido: Pedido
+  sucursal: string
+  modalidad: Modalidad
+  nombre: string
+  demo: boolean
+}
+
+const CLAVE_ULTIMA = 'cire_ultima_compra'
+
+export function guardarUltimaCompra(compra: UltimaCompra) {
+  try {
+    localStorage.setItem(CLAVE_ULTIMA, JSON.stringify(compra))
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+export function leerUltimaCompra(folio: string | null): UltimaCompra | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLAVE_ULTIMA) ?? 'null') as UltimaCompra | null
+    return c && (!folio || c.folio === folio) ? c : null
+  } catch {
+    return null
+  }
+}
+
+export function nombreSucursalTienda(slug: string): string {
+  return CATALOGO.sucursales.find((s) => s.slug === slug)?.nombre ?? slug
+}

@@ -6,6 +6,8 @@ import { BLOG_POSTS } from './data/blog'
 import { SUCURSALES } from './data/sucursales'
 import { todasLasPaginas, esPaginaNueva } from './bloques/paginas'
 import { getSsrHead, resetSsrHead, type SsrHead } from './lib/ssr-head'
+import { TIENDA } from './data/tienda'
+export { catalogoTienda } from './lib/tienda'
 
 /*
  * Punto de entrada del prerender (ver scripts/prerender.mjs). No llega nunca
@@ -54,6 +56,18 @@ export const ROUTES: string[] = [
     .map((p) => p.ruta)
     .filter(esPaginaNueva),
 ]
+
+/*
+ * Rutas de la tienda: se prerenderizan (para que respondan 200 y no caigan en
+ * el 404) pero van con noindex y fuera del sitemap. Los términos entran al
+ * sitemap solo cuando la tienda está activa.
+ */
+export const ROUTES_PRIVADAS: string[] = [
+  '/comprar',
+  '/comprar/confirmacion',
+  ...(TIENDA.activa ? [] : ['/terminos-y-condiciones']),
+]
+if (TIENDA.activa) ROUTES.push('/terminos-y-condiciones')
 
 /* Ruta inexistente a propósito: su render es el 404.html. */
 export const NOT_FOUND_ROUTE = '/__404__'

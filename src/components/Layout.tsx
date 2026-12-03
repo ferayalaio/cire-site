@@ -126,7 +126,8 @@ export function Layout() {
         </motion.div>
       </AnimatePresence>
       <Footer />
-      <WhatsAppFloating />
+      {/* En la tienda el botón flotante tapaba el de pagar y el de agendar. */}
+      {!pathname.startsWith('/comprar') && <WhatsAppFloating />}
     </div>
   )
 }

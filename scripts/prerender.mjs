@@ -26,7 +26,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist')
 const ssrDir = join(root, 'dist-ssr')
 
-const { render, ROUTES, NOT_FOUND_ROUTE } = await import(
+const { render, ROUTES, ROUTES_PRIVADAS, NOT_FOUND_ROUTE, catalogoTienda } = await import(
   pathToFileURL(join(ssrDir, 'entry-server.js')).href
 )
 
@@ -111,6 +111,20 @@ for (const url of ROUTES) {
   await writeFile(file, out)
 }
 
+// Tienda: páginas con noindex a propósito, fuera del sitemap.
+for (const url of ROUTES_PRIVADAS) {
+  const { out, head } = page(url)
+  if (!head.noindex) problems.push(`${url}: la página de tienda debería salir con noindex`)
+  const file = fileFor(url)
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, out)
+}
+
+// Catálogo con el que cobra la API (api/tienda/checkout.ts): los precios
+// publicados en este mismo deploy.
+await mkdir(join(dist, 'tienda'), { recursive: true })
+await writeFile(join(dist, 'tienda', 'catalogo.json'), JSON.stringify(catalogoTienda(), null, 2))
+
 await writeFile(join(dist, '404.html'), page(NOT_FOUND_ROUTE).out)
 
 const today = new Date().toISOString().slice(0, 10)
@@ -137,4 +151,4 @@ if (problems.length > 0) {
   process.exit(1)
 }
 
-console.log(`[prerender] ${ROUTES.length} rutas + 404.html, sitemap.xml y robots.txt en dist/`)
+console.log(`[prerender] ${ROUTES.length} rutas + ${ROUTES_PRIVADAS.length} de tienda + catálogo + 404.html, sitemap.xml y robots.txt en dist/`)

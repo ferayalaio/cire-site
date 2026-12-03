@@ -4,6 +4,7 @@ import { NIVELES_BIKINI, formatPrecio, type NivelBikini } from '../data/precios'
 import { PROMO_TEMPORADA, precioPromoZona } from '../data/promos'
 import { IlustracionBikini } from './IlustracionBikini'
 import { WhatsAppCTA } from './WhatsAppCTA'
+import { ComprarCTA } from './ComprarCTA'
 
 /*
  * Los 4 niveles de bikini (nov/26).
@@ -353,6 +354,9 @@ function DetalleEscritorio({
             <WhatsAppCTA variant="secondary" className="mt-5 border-transparent" context={ctaContext(nivel, p.valor)}>
               Cotizar {apellido(nivel)}
             </WhatsAppCTA>
+            <ComprarCTA slug={nivel.slug} variant="primary" className="mt-3">
+              Comprar en línea
+            </ComprarCTA>
           </motion.div>
         </motion.div>
       </AnimatePresence>
@@ -453,6 +457,9 @@ function NivelesMobile() {
                     <WhatsAppCTA variant="secondary" className="mt-5 w-full border-transparent" context={ctaContext(nivel, p.valor)}>
                       Cotizar {apellido(nivel)}
                     </WhatsAppCTA>
+                    <ComprarCTA slug={nivel.slug} variant="primary" className="mt-3 w-full">
+                      Comprar en línea
+                    </ComprarCTA>
                   </div>
                 </motion.div>
               )}

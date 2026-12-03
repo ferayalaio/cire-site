@@ -4,6 +4,8 @@ import { AvisoPrivacidad } from './pages/AvisoPrivacidad'
 import { Blog } from './pages/Blog'
 import { CuantasSesionesLaser } from './pages/blog/CuantasSesionesLaser'
 import { Cera } from './pages/Cera'
+import { CompraConfirmada } from './pages/CompraConfirmada'
+import { Comprar } from './pages/Comprar'
 import { Hifu } from './pages/Hifu'
 import { Home } from './pages/Home'
 import { Laser } from './pages/Laser'
@@ -17,6 +19,7 @@ import { OtrosServiciosPostOperatorio } from './pages/OtrosServiciosPostOperator
 import { PaginaNueva } from './pages/PaginaNueva'
 import { PaqueteRedirect } from './pages/PaqueteRedirect'
 import { Sucursal } from './pages/Sucursal'
+import { Terminos } from './pages/Terminos'
 
 /*
  * El árbol de rutas va separado del router para poder montarlo con dos routers
@@ -63,6 +66,13 @@ export function AppRoutes() {
           </Route>
 
           <Route path="aviso-de-privacidad" element={<AvisoPrivacidad />} />
+          <Route path="terminos-y-condiciones" element={<Terminos />} />
+
+          {/* Tienda en línea (dic/26). */}
+          <Route path="comprar">
+            <Route index element={<Comprar />} />
+            <Route path="confirmacion" element={<CompraConfirmada />} />
+          </Route>
 
           {/*
             Redirects de la estructura anterior (/paquetes, /paquetes/:slug,
