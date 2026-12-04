@@ -11,6 +11,7 @@
  * código se conservan para validar un bono vigente.
  */
 import { actualizarContacto, firmaValida } from '../_lib/resend.js'
+import { avisarSistema } from '../_lib/sistema.js'
 
 function pagina(titulo: string, cuerpo: string, status = 200): Response {
   const html = `<!doctype html>
@@ -75,6 +76,7 @@ export async function POST(request: Request) {
       502,
     )
   }
+  await avisarSistema({ accion: 'baja', correo: datos.correo })
   console.log('[bono] baja')
   return pagina(
     'Listo',

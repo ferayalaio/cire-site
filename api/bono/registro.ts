@@ -18,6 +18,7 @@ import {
   propiedad,
   urlBaja,
 } from '../_lib/resend.js'
+import { avisarSistema } from '../_lib/sistema.js'
 
 const SITIO = 'https://ciredepilacion.com'
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -108,6 +109,7 @@ export async function POST(request: Request) {
       idempotencia: `bono:${correo}:${codigo}:${hoyCdmx()}`,
     })
 
+    await avisarSistema({ accion: 'registro', correo, nombre, codigo, vence, origen: origenPagina || '/' })
     console.log('[bono] registro', { codigo, origen: origenPagina, nuevo: !existente })
     return json({ ok: true })
   } catch (e) {
