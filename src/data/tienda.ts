@@ -19,7 +19,7 @@ export const TIENDA = editableObjeto('tienda', {
    * puede ver la tienda igual entrando una vez a cualquier página con
    * `?tienda=1` (queda recordado en ese navegador; `?tienda=0` lo quita).
    */
-  activa: false,
+  activa: true,
 
   /**
    * Apartar con anticipo y pagar el resto en sucursal. Apagado (dic/26): en
