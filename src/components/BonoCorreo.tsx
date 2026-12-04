@@ -90,6 +90,19 @@ export function BonoCorreo() {
     return () => window.removeEventListener('keydown', alTeclado)
   }, [enPantalla])
 
+  /*
+   * El logo animado del hero (HeroScroll, z-60) va por encima de todo para
+   * pasar sobre la nav, y se transparentaba sobre el formulario. Mientras el
+   * cuadrito está abierto se oculta donde se encimarían (index.css,
+   * `.bono-abierto .hero-logo`).
+   */
+  useEffect(() => {
+    if (!(enPantalla && abierto)) return
+    const raiz = document.documentElement
+    raiz.classList.add('bono-abierto')
+    return () => raiz.classList.remove('bono-abierto')
+  }, [enPantalla, abierto])
+
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const datos = new FormData(e.currentTarget)

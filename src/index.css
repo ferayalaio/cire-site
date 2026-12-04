@@ -196,6 +196,24 @@
 }
 
 @layer components {
+  /*
+   * Tienda en línea (dic/26): se ve como una tienda de Shopify a propósito
+   * (tema Dawn y su checkout). Letra del sistema, neutros y bordes de 1px;
+   * el color de marca queda solo en el botón principal. Envuelve /tienda,
+   * el carrito lateral y el checkout; el resto del sitio no cambia.
+   */
+  .shop {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-feature-settings: normal;
+    color: #121212;
+  }
+  .shop h1,
+  .shop h2,
+  .shop h3 {
+    font-family: inherit;
+    letter-spacing: normal;
+  }
+
   /* h1 de marca: Hanken Grotesk 600 con tracking cerrado (rediseño nov/26). */
   .heading-1 {
     font-family: var(--font-display);
@@ -274,6 +292,17 @@
     pointer-events: none;
     transform-origin: 0 0;
     will-change: transform;
+  }
+  /*
+   * Con el cuadrito del bono abierto (BonoCorreo) el logo se oculta: en
+   * celular el formulario ocupa casi toda la pantalla y en tableta queda junto
+   * al centro. Desde 1120px ya no se enciman y el logo se queda.
+   */
+  @media (max-width: 1119px) {
+    /* !important: HeroScroll escribe `visibility` en el style del logo. */
+    .bono-abierto .hero-logo {
+      visibility: hidden !important;
+    }
   }
   @media (min-width: 1024px) {
     .hero-logo {

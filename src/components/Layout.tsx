@@ -9,6 +9,7 @@ import { bonoEncendido } from '../lib/bono'
 import { Footer } from './Footer'
 import { MobileMenu } from './MobileMenu'
 import { Nav } from './Nav'
+import { CarritoCajon } from './tienda/CarritoCajon'
 import { WhatsAppFloating } from './WhatsAppCTA'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -52,6 +53,7 @@ export function Layout() {
     setBono(bonoEncendido())
   }, [])
   const cintillo = anuncio.visible && !bono
+  const checkout = pathname.startsWith('/comprar')
 
   // El Layout envuelve todas las rutas, así que es el único lugar donde hace
   // falta montar el pixel.
@@ -113,12 +115,14 @@ export function Layout() {
        * ANUNCIO_ALTO y el nav lo sigue solo. En 0 cuando está cerrado, y ahí el
        * nav vuelve exactamente a donde estaba.
        */
-      style={{ '--anuncio-h': cintillo ? ANUNCIO_ALTO : '0px' } as CSSProperties}
+      style={{ '--anuncio-h': cintillo && !checkout ? ANUNCIO_ALTO : '0px' } as CSSProperties}
     >
-      {cintillo && <AnnouncementBar onClose={anuncio.cerrar} />}
+      {/* El checkout va sin cintillo, menú ni pie, como en Shopify: nada que distraiga del pago. */}
+      {!checkout && cintillo && <AnnouncementBar onClose={anuncio.cerrar} />}
 
-      <Nav onOpenMenu={() => setMenuOpen(true)} />
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+      {!checkout && <Nav onOpenMenu={() => setMenuOpen(true)} />}
+      {!checkout && <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />}
+      <CarritoCajon />
 
       {/*
        * `mode="wait"`: la página anterior termina de salir antes de que la
@@ -137,8 +141,9 @@ export function Layout() {
           {element}
         </motion.div>
       </AnimatePresence>
-      <Footer />
-      <WhatsAppFloating />
+      {!checkout && <Footer />}
+      {/* En el checkout el botón flotante tapaba el de pagar y el de agendar. */}
+      {!checkout && <WhatsAppFloating />}
       {bono && <BonoCorreo />}
     </div>
   )

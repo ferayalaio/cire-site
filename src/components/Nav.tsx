@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { NAV_ITEMS } from '../lib/nav'
 import { trackAgendarClick } from '../lib/analytics'
+import { CarritoIcono } from './tienda/CarritoIcono'
 import { AGENDAR_URL } from '../lib/site'
 import type { NavItem } from '../lib/nav'
 import { LOGO_IMAGE } from '../lib/constants'
@@ -85,6 +86,8 @@ export function Nav({ onOpenMenu }: NavProps) {
           ))}
         </div>
 
+        <div className="flex shrink-0 items-center gap-2">
+        <CarritoIcono />
         <AgendarLink
           className="hidden shrink-0 items-center rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blush-900 lg:inline-flex"
         >
@@ -100,6 +103,7 @@ export function Nav({ onOpenMenu }: NavProps) {
           <span className="h-[1.5px] w-5 bg-ink" />
           <span className="h-[1.5px] w-5 bg-ink" />
         </button>
+        </div>
       </div>
     </nav>
   )

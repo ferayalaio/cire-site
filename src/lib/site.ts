@@ -17,20 +17,28 @@ export const SITE_URL = 'https://ciredepilacion.com'
  * parte de esta app: se enlaza con un <a> normal, nunca con <Link> de React
  * Router (eso renderizaría el 404 propio del sitio en lugar del sistema).
  */
-export const AGENDAR_URL = `${SITE_URL}/agendar`
+// Solo en desarrollo: VITE_AGENDA_URL apunta a una agenda local (cire-sistema corriendo con vite) para
+// probar cambios de la agenda sin publicarlos. En el build de producción se ignora.
+export const AGENDAR_URL = (import.meta.env.DEV && import.meta.env.VITE_AGENDA_URL) || `${SITE_URL}/agendar`
 
 /*
  * Agenda directa por sucursal (nov/26): /agendar/<sucursal> abre la agenda ya
  * en esa sucursal. El slug de la agenda no siempre es el del sitio (Del Valle
- * es `delvalle` allá y `del-valle` acá), por eso va explícito y no derivado.
+ * es `valle` allá, en agenda_sucursales, y `del-valle` acá), por eso va
+ * explícito y no derivado.
  * Una sucursal que no esté aquí cae en la agenda general.
  */
 const AGENDA_SUCURSAL: Record<string, string> = {
   polanco: 'polanco',
-  'del-valle': 'delvalle',
+  'del-valle': 'valle',
   coapa: 'coapa',
   oriente: 'oriente',
   metepec: 'metepec',
+}
+
+/** Slug de la sucursal en la agenda (`del-valle` → `valle`). */
+export function slugAgenda(sucursal: string): string | undefined {
+  return AGENDA_SUCURSAL[sucursal]
 }
 
 export function agendarUrl(sucursal?: string): string {

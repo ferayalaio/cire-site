@@ -2,6 +2,7 @@ import { useReemplazo } from '../content/medios'
 import { useState } from 'react'
 import type { PointerEvent } from 'react'
 import { WhatsAppCTA } from './WhatsAppCTA'
+import { ComprarCTA } from './ComprarCTA'
 import { ImagenPendiente, existeImagen } from './ImagenPendiente'
 import { formatPrecio } from '../data/precios'
 import type { Precio } from '../data/precios'
@@ -228,6 +229,7 @@ function ZonaCard({ zona }: { zona: ZonaTile }) {
           Cotizar
         </WhatsAppCTA>
       </div>
+      <ComprarCTA slug={zona.slugPrecio ?? zona.slug} opcion={opcion?.slug} className="self-start" />
     </li>
   )
 }

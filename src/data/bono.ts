@@ -10,12 +10,11 @@
 
 export const BONO = {
   /**
-   * Apagado por defecto. Con `false` el cuadrito solo se ve en los
-   * navegadores que entraron con `?bono=1` (vista previa del equipo) y el
-   * cintillo del 10% sigue como hoy. Con `true` se ve para todas y el
-   * cintillo se quita.
+   * Encendido desde dic/26. Con `true` el cuadrito se ve para todas y el
+   * cintillo del 10% se quita. Con `false` solo se ve en los navegadores que
+   * entraron con `?bono=1` (vista previa del equipo) y vuelve el cintillo.
    */
-  activo: false,
+  activo: true,
 
   /** Monto del bono en pesos. */
   monto: 200,

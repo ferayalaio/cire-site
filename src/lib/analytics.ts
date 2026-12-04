@@ -11,7 +11,7 @@
  */
 
 import { getAttribution } from './attribution'
-import { ga4Lead, ga4PageView, ga4ViewItem, initGa4 } from './ga4'
+import { ga4BeginCheckout, ga4Lead, ga4PageView, ga4Purchase, ga4ViewItem, initGa4 } from './ga4'
 
 /*
  * El pixel de Cire va como default para que el sitio quede medido recién
@@ -444,4 +444,64 @@ export function trackLead(context: LeadContext): string {
   })
 
   return eventID
+}
+
+/*
+ * Tienda en línea (dic/26). `InitiateCheckout` al mandar a pagar y `Purchase`
+ * en la confirmación con pago aprobado. Son los eventos estándar con los que
+ * Meta optimiza campañas hacia compras. El `eventID` de Purchase es el folio:
+ * si la página de confirmación se recarga, Meta descarta el duplicado, y el
+ * día que el servidor mande el mismo Purchase por la API de Conversiones,
+ * también se deduplica contra este.
+ */
+export interface CompraContext {
+  items: { sku: string; nombre: string; precio: number }[]
+  /** Monto cobrado hoy en línea (pago completo o anticipo). */
+  valor: number
+  sucursal: string
+  modalidad: 'completo' | 'anticipo'
+}
+
+function paramsCompra(context: CompraContext): Record<string, unknown> {
+  const attribution = getAttribution()
+  return {
+    content_ids: context.items.map((i) => i.sku),
+    contents: context.items.map((i) => ({ id: i.sku, quantity: 1, item_price: i.precio })),
+    content_type: 'product',
+    content_category: 'laser',
+    num_items: context.items.length,
+    value: context.valor,
+    currency: 'MXN',
+    cire_sucursal: context.sucursal,
+    cire_modalidad: context.modalidad,
+    ...(attribution.utm_campaign ? { cire_campaign: attribution.utm_campaign } : {}),
+    ...(attribution.ad_id ? { cire_ad_id: attribution.ad_id } : {}),
+  }
+}
+
+export function trackInitiateCheckout(context: CompraContext): void {
+  const params = paramsCompra(context)
+  const eventID = newEventId('chk')
+  if (import.meta.env.DEV) console.info('[analytics] InitiateCheckout', eventID, params)
+  if (isReady()) window.fbq?.('track', 'InitiateCheckout', params, { eventID })
+  else warnMissingId()
+  ga4BeginCheckout({
+    value: context.valor,
+    items: context.items.map((i) => ({ item_id: i.sku, item_name: i.nombre, price: i.precio })),
+  })
+}
+
+export function trackPurchase(folio: string, context: CompraContext): void {
+  const params = paramsCompra(context)
+  const eventID = `compra_${folio}`
+  if (import.meta.env.DEV) console.info('[analytics] Purchase', eventID, params)
+  if (isReady()) window.fbq?.('track', 'Purchase', params, { eventID })
+  else warnMissingId()
+  ga4Purchase({
+    transaction_id: folio,
+    value: context.valor,
+    sucursal: context.sucursal,
+    modalidad: context.modalidad,
+    items: context.items.map((i) => ({ item_id: i.sku, item_name: i.nombre, price: i.precio })),
+  })
 }

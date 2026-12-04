@@ -6,12 +6,14 @@ import { getSucursal } from '../data/sucursales'
 import { buildPrivacyWhatsAppUrl } from '../lib/whatsapp'
 
 /*
- * Texto provisto por Cire (sep/26), publicado tal cual. Es la URL que se carga
+ * Texto provisto por Cire (sep/26), publicado tal cual. En dic/26 se agregaron
+ * las promociones por correo (bono del sitio, Resend), aprobado por la dueña:
+ * propuesta en docs/propuesta-aviso-privacidad-mercadotecnia.md. Es la URL que se carga
  * en Meta Ads Manager como política de privacidad de los formularios de
  * leads, así que tiene que seguir respondiendo en /aviso-de-privacidad aunque
  * cambie el resto del sitio.
  */
-const ULTIMA_ACTUALIZACION = 'Septiembre 2026'
+const ULTIMA_ACTUALIZACION = 'Diciembre 2026'
 
 /*
  * Domicilio del Responsable: la sucursal Polanco, por decisión del cliente
@@ -52,6 +54,7 @@ const APARTADOS: Apartado[] = [
             'Número de teléfono / WhatsApp',
             'Correo electrónico',
             'Sucursal de preferencia y zonas de interés de tratamiento',
+            'Datos de navegación cuando te registras en nuestro sitio: la página desde la que te registraste y la fecha.',
           ]}
         />
       </>
@@ -61,25 +64,65 @@ const APARTADOS: Apartado[] = [
     titulo: 'Finalidades del Uso de Datos',
     contenido: (
       <>
-        <p>Los datos recabados serán utilizados para:</p>
+        <p className="font-medium text-neutral-900">Finalidades necesarias para darte el servicio:</p>
         <Lista
           items={[
-            'Contactarte vía WhatsApp, llamada o correo para confirmar tus citas, sesiones de prueba o promociones.',
+            'Contactarte por WhatsApp, llamada o correo para agendar y confirmar tus citas y sesiones.',
             'Asignar tu atención a la sucursal más cercana.',
-            'Enviarte información relevante sobre nuestros servicios, promociones y seguimiento de tratamiento.',
+            'Darte seguimiento durante tu tratamiento.',
+            'Enviarte el bono o beneficio que solicitaste en nuestro sitio y validarlo cuando lo uses.',
           ]}
         />
+        <p className="pt-3 font-medium text-neutral-900">
+          Finalidades adicionales (mercadotecnia), que no son necesarias para darte el servicio:
+        </p>
+        <Lista
+          items={[
+            'Enviarte por correo electrónico promociones, ofertas de temporada, novedades y contenido sobre nuestros servicios.',
+            'Saber qué correos abres y en cuáles das clic, para mandarte información que te interese.',
+          ]}
+        />
+        <p>
+          Solo usamos tus datos para estas finalidades adicionales si marcaste la casilla “Acepto recibir
+          promociones por correo” o si nos diste tu autorización de otra forma. Si no quieres que tus datos
+          se usen para ellas, no afecta en nada tu atención ni tus citas.
+        </p>
+      </>
+    ),
+  },
+  {
+    titulo: 'Cómo Dejar de Recibir Promociones',
+    contenido: (
+      <>
+        <p>
+          Puedes dejar de recibir promociones en cualquier momento, sin costo y sin tener que dar
+          explicaciones:
+        </p>
+        <Lista
+          items={[
+            'Con el enlace “Ya no quiero recibir promociones” que viene al final de cada correo. La baja es inmediata.',
+            'Escribiéndonos por WhatsApp a nuestra línea de atención.',
+          ]}
+        />
+        <p>Aunque te des de baja de las promociones, podemos seguir escribiéndote sobre tus citas y tu tratamiento.</p>
       </>
     ),
   },
   {
     titulo: 'Protección y Transferencia de Datos',
     contenido: (
-      <p>
-        Tus datos personales no serán vendidos, alquilados ni compartidos con terceros con fines
-        comerciales ajenos a nuestra empresa. Se utilizan únicamente dentro de nuestro sistema de
-        gestión y atención al cliente.
-      </p>
+      <>
+        <p>
+          Tus datos personales no se venden, alquilan ni comparten con terceros con fines comerciales
+          ajenos a nuestra empresa.
+        </p>
+        <p>
+          Para enviar correos usamos un proveedor de servicios tecnológicos (Resend, Inc., con servidores
+          en Estados Unidos) que trata tus datos solo por cuenta de Cire y con el único fin de entregar esos
+          correos. Este proveedor no puede usar tus datos para fines propios. Lo mismo aplica a los servicios
+          de alojamiento del sitio y de mensajería que usamos para atenderte.
+        </p>
+      </>
     ),
   },
   {
@@ -97,6 +140,17 @@ const APARTADOS: Apartado[] = [
           WhatsApp
         </a>
         .
+      </p>
+    ),
+  },
+  {
+    titulo: 'Cookies y Tecnologías Similares',
+    contenido: (
+      <p>
+        Nuestro sitio usa tecnologías de medición (Meta Pixel y Google Analytics) para saber cómo se usa el
+        sitio y medir nuestros anuncios. También guardamos en tu navegador si ya viste o cerraste el aviso
+        del bono, para no volver a mostrártelo. Puedes borrar estos datos desde la configuración de tu
+        navegador.
       </p>
     ),
   },

@@ -488,7 +488,7 @@ export function SesionInicio({ titulo, intro, puck }: PropsSesion) {
       <H2>{titulo}</H2>
       <Lead>{intro}</Lead>
 
-      <ul className="no-scrollbar -mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0">
+      <ul className="no-scrollbar relative -mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0">
         {videos.map((video) => (
           <li key={video.id} className="w-[72%] shrink-0 snap-start sm:w-auto">
             <VideoSesion

@@ -141,3 +141,20 @@ export function ga4Lead(params: {
     window.gtag?.('event', 'whatsapp_click', payload)
   }
 }
+
+/* Tienda en línea (dic/26): eventos de e-commerce recomendados de GA4. */
+export interface Ga4Item {
+  item_id: string
+  item_name: string
+  price: number
+}
+
+export function ga4BeginCheckout(params: { value: number; items: Ga4Item[] }): void {
+  if (!isReady()) return
+  window.gtag?.('event', 'begin_checkout', { currency: 'MXN', value: params.value, items: params.items })
+}
+
+export function ga4Purchase(params: { transaction_id: string; value: number; items: Ga4Item[]; sucursal: string; modalidad: string }): void {
+  if (!isReady()) return
+  window.gtag?.('event', 'purchase', { currency: 'MXN', ...params })
+}

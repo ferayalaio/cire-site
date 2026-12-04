@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom'
 import { CatalogoSesiones } from '../components/CatalogoSesiones'
 import { LoopVideo } from '../components/LoopVideo'
 import { NivelesBikini } from '../components/NivelesBikini'
+import { ComprarCTA } from '../components/ComprarCTA'
 import { PageHeading, Placeholder, SectionHeading } from '../components/PageShell'
 import { VideoAccent } from '../components/VideoAccent'
 import { AgendarCTA, WhatsAppCTA } from '../components/WhatsAppCTA'
@@ -183,6 +184,7 @@ export function PreciosZonas(p: PropsPreciosZonas) {
                 >
                   Cotizar
                 </WhatsAppCTA>
+                <ComprarCTA slug={zona.slug} />
               </Accion>
             </Fila>
           ))}
